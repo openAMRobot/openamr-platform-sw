@@ -84,14 +84,20 @@ def _unified_gazebo_arguments(use_docking=None):
     return description, _resolved_arguments(gazebo_include, context)
 
 
-def test_unified_sim_docking_default_enables_legacy_camera():
+def test_unified_sim_default_disables_docking_and_legacy_camera():
     description, arguments = _unified_gazebo_arguments()
 
-    assert _argument_default(description, 'use_docking') == 'true'
+    assert _argument_default(description, 'use_docking') == ''
+    assert arguments['legacy_camera'] == 'false'
+
+
+def test_unified_sim_explicit_docking_enables_legacy_camera():
+    _, arguments = _unified_gazebo_arguments('true')
+
     assert arguments['legacy_camera'] == 'true'
 
 
-def test_unified_sim_navigation_only_disables_legacy_camera():
+def test_unified_sim_explicit_navigation_only_disables_legacy_camera():
     _, arguments = _unified_gazebo_arguments('false')
 
     assert arguments['legacy_camera'] == 'false'
