@@ -102,10 +102,11 @@ jobs:
             ros2/src/openamrobot_bringup/test/test_real_bringup_launch.py \
             ros2/src/openamrobot_bringup/test/test_bringup_sim_scan_filter.py \
             ros2/src/openamrobot_bringup/test/test_bringup_derives_enabled_producers.py \
-            ros2/src/openamrobot_bringup/test/test_ekf_imu_topic.py
+            ros2/src/openamrobot_bringup/test/test_ekf_imu_topic.py \
+            ros2/src/openamrobot_bringup/test/test_bringup_composed_launch.py
 
       # A missing or renamed test must not pass as an empty suite.
-      - name: Check that all twenty-three launch tests ran
+      - name: Check that all twenty-four launch tests ran
         run: |
           python3 - <<'EOF'
           import xml.etree.ElementTree as ET
@@ -123,8 +124,8 @@ jobs:
           # use_docking_excludes_both_dock_producers_by_name keeps the count
           # the same, but the new test_sim_default_use_docking_launches_no_
           # docking_server does not).
-          # +1 (this batch, D-10): test_ekf_imu_topic.py.
-          assert tests == 23 and skipped == 0, 'expected 23 launch tests, none skipped'
+          # +2 (this batch, D-10): test_ekf_imu_topic.py, test_bringup_composed_launch.py.
+          assert tests == 24 and skipped == 0, 'expected 24 launch tests, none skipped'
           EOF
 
   # Existing ament lint results for the same two packages, reported in their
