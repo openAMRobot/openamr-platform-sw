@@ -1,0 +1,5 @@
+# DCO app config. Individual remediation lets a contributor sign off their own earlier commits
+# with a signed remediation commit, without rewriting history. Third-party remediation stays off.
+allowRemediationCommits:
+  individual: true
+  thirdParty: false
