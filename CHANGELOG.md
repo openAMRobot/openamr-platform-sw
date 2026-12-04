@@ -13,6 +13,13 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Changed — EKF reads /imu/data_raw directly (4 Dec 2026, Proposed, D-10, RC2-D02)
+
+- `ekf.yaml`'s `imu0` moves from `/imu/data` to `/imu/data_raw` (OpenAMRobot 2.0 base
+  firmware; no host IMU filter). A new `imu_topic` launch argument on `bringup.launch.py`,
+  `bringup_composed.launch.py` and `real_bringup.launch.py` keeps `/imu/data` selectable
+  for a Gate A (legacy Teensy) run. Rebuilt from the stale draft #129.
+
 ### Fixed — SIL: vcan guard checks the device, setup script sets the CAN frame size (15 Nov 2026)
 
 - `openamrobot_sil` accepted any interface whose name started with `vcan`. It now also requires the device to be under
