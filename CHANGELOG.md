@@ -13,6 +13,15 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Simulation: motion limits per command layer (4 Dec 2026, Proposed)
+
+- `docs/architecture/motion_limits.md` and `openamrobot_sil/test/test_motion_limit_layers.py`:
+  speed and deceleration of Nav2, the smoother, docking, Gazebo DiffDrive and the ZLAC8015D
+  emulator against SPEED-CEILING and MASS-LEDGER D-29. Seven breaches declared against #172; no
+  parameter changed. Rebuilt from the stale draft #173 (19 Nov 2026 base): the wheel radius
+  moved 0.100->0.098 m in the gap (Alex, 15 Nov 2026), which moves the ZLAC8015D emulator's
+  declared figures; the test now derives them from one wheel-radius read instead of a literal.
+
 ### Fixed — SIL: vcan guard checks the device, setup script sets the CAN frame size (15 Nov 2026)
 
 - `openamrobot_sil` accepted any interface whose name started with `vcan`. It now also requires the device to be under
