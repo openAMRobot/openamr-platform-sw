@@ -45,6 +45,10 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_docking_launch_remap test/test_docking_launch_remap.py
     TIMEOUT 60
   )
+  ament_add_pytest_test(test_dock_trigger_cancel
+    test/test_dock_trigger_cancel.py
+    TIMEOUT 60
+  )
 endif()
 
 ament_package()
