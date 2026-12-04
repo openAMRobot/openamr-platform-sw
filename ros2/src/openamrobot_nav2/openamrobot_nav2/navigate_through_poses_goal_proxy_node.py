@@ -332,6 +332,16 @@ class NavigateThroughPosesGoalProxy(Node):
                         goal_handle.abort()
                 elif result_response.status == GoalStatus.STATUS_SUCCEEDED:
                     goal_handle.succeed()
+                elif goal_handle.is_cancel_requested:
+                    # #189 (same fix as navigate_to_pose_goal_proxy_node.py's
+                    # own sibling - see its own comment for the full
+                    # reasoning): the real goal can end in any other
+                    # terminal status - ABORTED is what Nav2 reports when
+                    # the gate cancels it - while this wrapper's own public
+                    # cancel was already requested. That is the operator's
+                    # own cancel, not a failure: report CANCELED, same as
+                    # the STATUS_CANCELED branch above.
+                    goal_handle.canceled()
                 else:
                     goal_handle.abort()
             return result_response.result
