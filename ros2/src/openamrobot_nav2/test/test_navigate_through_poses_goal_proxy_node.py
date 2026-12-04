@@ -61,11 +61,20 @@ class _FakeRealServer:
     racing real timing.
     """
 
-    def __init__(self, node, start_delayed=False):
+    def __init__(self, node, start_delayed=False, reject_cancel=False):
         self.node = node
         self.cancel_requested = threading.Event()
         self._goal_handle = None
         self._finish = threading.Event()
+        self._force_abort = threading.Event()
+        # #189: the real server rejects the cancel outright (so its own
+        # goal handle's is_cancel_requested never becomes True) but the
+        # goal is still told to finish via abort_now() - reproducing a
+        # real goal that ends ABORTED while a cancel was requested only
+        # on the PUBLIC (proxy) goal handle, same as safety_stop_gate_
+        # node.py's own two independent, unordered cancel IPCs in
+        # production.
+        self.reject_cancel = reject_cancel
         self._cb_group = ReentrantCallbackGroup()
         self._server = None
         if not start_delayed:
@@ -82,17 +91,26 @@ class _FakeRealServer:
     def _on_cancel(self, goal_handle):
         del goal_handle
         self.cancel_requested.set()
+        if self.reject_cancel:
+            return CancelResponse.REJECT
         self._finish.set()
         return CancelResponse.ACCEPT
 
     def finish_now(self):
         self._finish.set()
 
+    def abort_now(self):
+        self._force_abort.set()
+        self._finish.set()
+
     def _execute(self, goal_handle):
         self._goal_handle = goal_handle
         while not self._finish.wait(timeout=0.05):
             pass
-        if goal_handle.is_cancel_requested:
+        if self._force_abort.is_set():
+            if goal_handle.is_active:
+                goal_handle.abort()
+        elif goal_handle.is_cancel_requested:
             goal_handle.canceled()
         elif goal_handle.is_active:
             goal_handle.succeed()
@@ -424,6 +442,45 @@ class NavigateThroughPosesGoalProxyTestCase(unittest.TestCase):
             result_future.result().status, GoalStatus.STATUS_CANCELED,
             'the public action reported ABORTED for a goal whose real result was CANCELED - '
             'the real cancel finished before the late public cancel was even sent')
+
+    def test_a_real_goal_that_ends_aborted_while_the_public_cancel_was_requested_is_canceled(self):
+        # #189 (same fix and reproduction as navigate_to_pose_goal_proxy_
+        # node.py's own sibling test - see that test's own comment for the
+        # full reasoning): the real goal can end ABORTED rather than
+        # CANCELED even though the public cancel was requested and
+        # accepted. Before this fix, _execute's own "else" branch called
+        # goal_handle.abort() unconditionally whenever the real result was
+        # neither CANCELED nor SUCCEEDED, with no is_cancel_requested
+        # check at all.
+        self.fake_real.reject_cancel = True
+        self.fake_real.start()
+        goal_handle = self._send_goal()
+        end = time.monotonic() + 2.0
+        while self.fake_real._goal_handle is None and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertIsNotNone(self.fake_real._goal_handle)
+
+        cancel_future = goal_handle.cancel_goal_async()
+        end = time.monotonic() + 5.0
+        while not cancel_future.done() and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertTrue(cancel_future.done(), 'public cancel_goal_async never completed')
+        self.assertTrue(
+            self.fake_real.cancel_requested.wait(timeout=5.0),
+            'the real (fake) server never observed the cancel request')
+
+        self.fake_real.abort_now()
+
+        result_future = goal_handle.get_result_async()
+        end = time.monotonic() + 5.0
+        while not result_future.done() and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertTrue(result_future.done(), 'get_result_async never completed')
+        self.assertEqual(
+            result_future.result().status, GoalStatus.STATUS_CANCELED,
+            'a real goal that ends ABORTED while a cancel was requested and accepted on '
+            'the public wrapper must still be reported CANCELED - the cancel the operator '
+            'sent caused this, not a failure')
 
     def test_heartbeat_cannot_observe_a_count_between_decrement_and_done_publish(self):
         # panthera-momagdii's #90 seventh review, P1 (same race as
