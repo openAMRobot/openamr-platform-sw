@@ -66,7 +66,7 @@ jobs:
           assert tests == 16 and skipped == 0, f'expected 16 cases, none skipped, got {tests}'
           # Ids, not identifier-style names: the preflight cases are parametrised with their
           # human-readable labels ("query fails"), so an underscore probe silently never matches.
-          for probe in ('sim_profile_starts', 'real_profile_starts', 'does_not_default_docking_on',
+          for probe in ('sim_profile_starts', 'real_profile_starts', 'no_profile_defaults_docking_on',
                         'real_profile_defaults_the_server_off', 'sim_profile_keeps_the_server_on',
                         'non_numeric', 'missing_count', 'well_formed',
                         'preflight_fails_closed', 'preflight_self_test_passes',
