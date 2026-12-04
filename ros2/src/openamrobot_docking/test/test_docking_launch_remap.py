@@ -142,11 +142,16 @@ BRINGUP_LAUNCH = os.path.join(
     'openamrobot_bringup', 'launch', 'bringup.launch.py')
 
 
-def test_real_profile_does_not_default_docking_on():
-    """D-19 (Alex, 11 Nov): the real launch keeps docking off by default.
+def test_no_profile_defaults_docking_on():
+    """D-19 (Alex, 19 Nov): docking is OFF by default on BOTH profiles.
 
-    Guarded at source level so a revert to a hard-coded default cannot pass quietly: the argument
-    must be declared empty and resolved from `sim`, never declared 'true'.
+    The 19 Nov decision superseded the 11 Nov sim-on/real-off split: #124's dock_robot
+    server did not exist on main, so the simulation default had nothing to start either.
+    This test used to assert the 11 Nov split and broke when main's decision was merged in.
+
+    Guarded at source level, because a revert is what this has to catch: the argument is
+    declared empty, an empty value resolves to 'false' with no profile dependence, and the
+    only way in is the explicit ``use_docking:=true`` opt-in.
     """
     source = open(BRINGUP_LAUNCH).read()
     tree = ast.parse(source)
@@ -165,8 +170,20 @@ def test_real_profile_does_not_default_docking_on():
         declared = keywords.get('default_value')
     assert declared is not None, 'bringup.launch.py no longer declares use_docking'
     assert isinstance(declared, ast.Constant) and declared.value == '', (
-        'use_docking must be declared with an empty default and resolved from sim; '
-        'a hard-coded default re-enables docking on the real robot against D-19')
+        'use_docking must be declared with an empty default; a hard-coded default makes '
+        'the profile decision invisible and can re-enable docking against D-19')
 
-    assert "use_docking = 'true' if is_sim else 'false'" in source, (
-        'the sim/real resolution of use_docking is missing from bringup.launch.py')
+    assert "if use_docking == ''" in source, (
+        'the empty-default resolution is missing: the opt-in path must only apply to an '
+        'empty value, or use_docking:=true would be overwritten')
+
+    assert "use_docking = 'false'" in source, (
+        'an empty use_docking must resolve to false on both profiles (D-19, 19 Nov)')
+
+    for forbidden, why in (
+        ("'true' if is_sim", 'docking enabled from the profile (the 11 Nov split)'),
+        ("if is_sim else 'false'", 'a sim-dependent docking default'),
+    ):
+        assert forbidden not in source, (
+            f'bringup.launch.py still contains {why}: {forbidden!r}. D-19 (19 Nov) keeps '
+            'docking OFF on both profiles; use_docking:=true is the only way to enable it.')
