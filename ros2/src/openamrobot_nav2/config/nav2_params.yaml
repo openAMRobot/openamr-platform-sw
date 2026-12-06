@@ -516,10 +516,11 @@ collision_monitor:
     cmd_vel_out_topic: "cmd_vel"
     state_topic: "collision_monitor_state"
     transform_tolerance: 0.2
-    source_timeout: 1.0
+    # D-16 (Alex, 8 Nov 2026, P-03 rev20.6 item 30 A2): was 1.0.
+    source_timeout: 0.5
     base_shift_correction: True
     stop_pub_timeout: 2.0
-    polygons: ["FootprintApproach"]
+    polygons: ["FootprintApproach", "FootprintStop"]
     FootprintApproach:
       type: "polygon"
       action_type: "approach"
@@ -529,6 +530,44 @@ collision_monitor:
       min_points: 6
       visualize: False
       enabled: True
+    # D-16 (Alex, 8 Nov 2026, P-03 rev20.6 item 30 A2; #113, #35): a stop velocity polygon,
+    # full footprint width, min_points 2, three sub-polygons in this order so Nav2 never
+    # silently retains a previous shape on an unmatched command (Mohamed's review on #35 -
+    # VelocityPolygon keeps the last matched sub-polygon when none matches):
+    #   forward  - unchanged from the pre-D-16 shape.
+    #   rotation - narrow linear band around zero (rotating in place, not translating).
+    #   stopped  - catch-all, last: every remaining permitted command, full linear range
+    #              including negative. D-19 (option a): reverse is not offered in Build 1,
+    #              so this is the fail-closed default, not a dedicated reverse shape.
+    # rotation and stopped are shaped as the robot's own footprint (local_costmap footprint,
+    # Alex decision 2026-10-12) per D-16's "shaped as the robot's own footprint"; the
+    # behavioural test with a real collision_monitor (rotate/reverse into the zone) is the
+    # next PR, per BotshareAI's 8 Nov comment on #113.
+    FootprintStop:
+      type: "velocity_polygon"
+      action_type: "stop"
+      min_points: 2
+      visualize: False
+      enabled: True
+      velocity_polygons: ["forward", "rotation", "stopped"]
+      forward:
+        points: "[[0.565, 0.34], [0.565, -0.34], [0.30, -0.34], [0.30, 0.34]]"
+        linear_min: 0.01
+        linear_max: 0.25
+        theta_min: -3.14159
+        theta_max: 3.14159
+      rotation:
+        points: "[[0.415, 0.19], [0.415, -0.19], [0.315, -0.29], [-0.290, -0.29], [-0.390, -0.19], [-0.390, 0.19], [-0.290, 0.29], [0.315, 0.29]]"
+        linear_min: -0.01
+        linear_max: 0.01
+        theta_min: -3.14159
+        theta_max: 3.14159
+      stopped:
+        points: "[[0.415, 0.19], [0.415, -0.19], [0.315, -0.29], [-0.290, -0.29], [-0.390, -0.19], [-0.390, 0.19], [-0.290, 0.29], [0.315, 0.29]]"
+        linear_min: -1.0
+        linear_max: 1.0
+        theta_min: -3.14159
+        theta_max: 3.14159
     observation_sources: ["scan"]
     scan:
       type: "scan"
