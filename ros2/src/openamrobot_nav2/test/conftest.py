@@ -6,9 +6,10 @@ developer machine without it they skip. CI sets OPENAMR_REQUIRE_INTERFACES=1,
 and then a missing package stops the run with an error instead.
 
 The real-mux full-chain tests (test_twist_mux_startup_and_restart.py,
-test_docking_full_chain_through_real_mux.py, test_sim_clock_readiness_full_
-chain.py, test_stop_contract_full_chain.py, test_gate_crash_full_chain_cmd_
-vel_bound.py) need the real twist_mux, nav2_velocity_smoother, nav2_
+test_docking_full_chain_through_real_mux.py, test_priority_arbitration_full_
+chain.py, test_sim_clock_readiness_full_chain.py, test_stop_contract_full_
+chain.py, test_gate_crash_full_chain_cmd_vel_bound.py) need the real
+twist_mux, nav2_velocity_smoother, nav2_
 collision_monitor and tf2_ros packages and the ros2 CLI on PATH; each file
 skips itself cleanly without them, which is correct on a developer machine
 that genuinely does not have them. In CI they are explicitly apt-installed
