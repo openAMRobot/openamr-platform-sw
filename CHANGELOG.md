@@ -32,6 +32,16 @@ This project follows a simple changelog structure:
   not yet confirmed by Mohamed or Alex. Behavioural test with a real `collision_monitor` (rotate/reverse into the
   zone) is the next PR, per BotshareAI's 8 Nov #113 comment. Simulation configuration check only, not safety evidence.
 
+### Fixed — Nav2: operator cancel no longer reports ABORTED (4 Dec 2026, #189)
+
+- `navigate_to_pose_goal_proxy_node.py` and `navigate_through_poses_goal_proxy_node.py` reported the public goal as
+  ABORTED, not CANCELED, whenever the real goal ended in any terminal status other than CANCELED or SUCCEEDED while the
+  public wrapper's own cancel had already been requested and accepted - reported during #90 review (Alex's P2 item 3).
+  In production this is exactly what happens when `safety_stop_gate_node.py`'s own `_cancel_all_goals()` fires the
+  real-server cancel and the public-proxy cancel as two independent, unordered IPC calls and Nav2 reports ABORTED on
+  the real goal. Both proxies now check `goal_handle.is_cancel_requested` in that branch and report CANCELED, matching
+  the existing STATUS_CANCELED branch's own handling.
+
 ### Fixed — SIL: vcan guard checks the device, setup script sets the CAN frame size (15 Nov 2026)
 
 - `openamrobot_sil` accepted any interface whose name started with `vcan`. It now also requires the device to be under
