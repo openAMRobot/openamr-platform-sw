@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """The global plan needs a cost band beyond the footprint's inscribed radius (#188).
 
-With an inflation radius of 0.35 m against an inscribed radius of 0.30 m the band was
-0.05 m, and the robot passed a cart at 0.019 to 0.037 m in simulation
+With an inflation radius of 0.35 m against an inscribed radius of 0.29 m the band was
+0.06 m, and the robot passed a cart at 0.019 to 0.037 m in simulation
 (openamrobot_clearance_trials). The clearance target of the trials is 0.10 m; the band
 has to be wider than that or the planner cannot prefer it. This is a configuration
 check, not evidence of clearance: the measurement is the clearance-trials workflow.
