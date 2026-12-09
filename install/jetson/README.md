@@ -71,10 +71,16 @@ default (`address` empty), has no authentication, and `topics_glob` and `service
 which exposes every topic and service. With the UI contract that includes raw `/cmd_vel`.
 The UI launch (`openamr_ui_package/launch/new_ui_launch.py`) passes only `port: 9090` to rosbridge.
 
-Recommended settings, to be made in the UI repository (not changed here, it is another repository):
+**The UI unit is blocked until these settings are enforced.** `openamr-run.sh ui` exits 3 before
+launching the UI, so a configured address cannot be mistaken for the effective rosbridge endpoint.
+After the UI owner supplies the launch contract, the platform launcher must pass and validate the
+address and access policy, and integration tests must verify the effective bind and that publishing
+to prohibited velocity/control topics fails. Only then may this fail-closed guard be removed.
+
+Required settings, to be made in the UI repository (not changed here, it is another repository):
 
 - `address`: the robot address on the tablet network, never `0.0.0.0`
-  (`OPENAMR_ROSBRIDGE_ADDRESS` in `install/systemd/openamr.env`; the run script refuses `0.0.0.0`).
+  (`OPENAMR_ROSBRIDGE_ADDRESS` in `install/systemd/openamr.env` is only the requested address).
 - `ssl: true` with a certificate. TODO(Karthikeyan): certificate handling.
 - `topics_glob` and `services_glob` limited to the UI contract. The tablet may publish only the
   UI command topic that the arbitration chain accepts (platform-sw #90), the goal, initial pose

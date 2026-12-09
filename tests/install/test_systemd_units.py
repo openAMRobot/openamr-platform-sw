@@ -129,21 +129,49 @@ def test_run_script_syntax_and_shellcheck():
         assert result.returncode == 0, result.stdout
 
 
-def test_run_script_refuses_missing_map_and_open_bind(tmp_path):
-    env = dict(os.environ, ROS_DISTRO='nonexistent', OPENAMR_MAP='')
-    # sourcing a missing setup.bash must fail before the checks: use a fake ROS root instead
+def _run_script_with_fake_ros(tmp_path, fail_ros2=False):
     fake = tmp_path / 'ros'
     fake.mkdir()
-    script = (tmp_path / 'run.sh')
+    script = tmp_path / 'run.sh'
     text = open(RUN_SCRIPT, encoding='utf-8').read().replace(
         '/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash', str(fake / 'setup.bash'))
-    script.write_text(text, encoding='utf-8')
-    (fake / 'setup.bash').write_text('')
+    if fail_ros2:
+        fake_bin = tmp_path / 'bin'
+        fake_bin.mkdir()
+        fake_ros2 = fake_bin / 'ros2'
+        fake_ros2.write_text('#!/bin/bash\necho "unexpected ros2 invocation" >&2\nexit 99\n',
+                             encoding='utf-8', newline='\n')
+        fake_ros2.chmod(0o755)
+    script.write_text(text, encoding='utf-8', newline='\n')
+    (fake / 'setup.bash').write_text('', encoding='utf-8', newline='\n')
+    return script
+
+
+def test_run_script_refuses_missing_map_and_missing_agent_device(tmp_path):
+    env = dict(os.environ, ROS_DISTRO='nonexistent', OPENAMR_MAP='')
+    # Sourcing a missing setup.bash must fail before the checks: use a fake ROS root instead.
+    script = _run_script_with_fake_ros(tmp_path)
     r = subprocess.run(['bash', str(script), 'bringup'], env=env, capture_output=True, text=True)
     assert r.returncode == 3 and 'OPENAMR_MAP' in r.stderr
-    env['OPENAMR_ROSBRIDGE_ADDRESS'] = '0.0.0.0'
-    r = subprocess.run(['bash', str(script), 'ui'], env=env, capture_output=True, text=True)
-    assert r.returncode == 3 and 'all interfaces' in r.stderr
     env['OPENAMR_AGENT_DEVICE'] = str(tmp_path / 'nodevice')
     r = subprocess.run(['bash', str(script), 'agent'], env=env, capture_output=True, text=True)
     assert r.returncode == 3
+
+
+def test_ui_fails_closed_without_reaching_ros2_launch(tmp_path):
+    # A configured non-wildcard address is not an effective rosbridge bind or access policy.
+    script = _run_script_with_fake_ros(tmp_path, fail_ros2=True)
+    fake_bin = (tmp_path / 'bin').as_posix()
+    env = dict(os.environ, ROS_DISTRO='nonexistent', PATH=fake_bin + ':' + os.environ['PATH'],
+               OPENAMR_ROSBRIDGE_ADDRESS='127.0.0.1', OPENAMR_ROSBRIDGE_PORT='9090',
+               OPENAMR_UI_EXTRA_ARGS='rosbridge_address:=127.0.0.1')
+    r = subprocess.run(['bash', str(script), 'ui'], env=env, capture_output=True, text=True)
+    assert r.returncode == 3, r.stderr
+    assert 'blocked' in r.stderr
+    assert 'does not configure the rosbridge endpoint' in r.stderr
+
+
+def test_no_tracked_python_bytecode():
+    tracked = subprocess.run(['git', 'ls-files', '*.pyc', '*__pycache__*'],
+                             cwd=REPO, check=True, capture_output=True, text=True)
+    assert tracked.stdout.splitlines() == []

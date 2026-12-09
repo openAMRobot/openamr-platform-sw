@@ -38,14 +38,9 @@ bringup)
     exec ros2 launch openamrobot_bringup "$launch" map:="$map" ${OPENAMR_BRINGUP_EXTRA_ARGS:-}
     ;;
 ui)
-    address="${OPENAMR_ROSBRIDGE_ADDRESS:?OPENAMR_ROSBRIDGE_ADDRESS is not set}"
-    if [ "$address" = "0.0.0.0" ] || [ -z "$address" ]; then
-        echo "openamr ui: refusing to bind rosbridge to all interfaces" >&2
-        exit 3
-    fi
-    # shellcheck disable=SC2086
-    exec ros2 launch openamr_ui_bringup ui.launch.py use_sim_time:=false \
-        ${OPENAMR_UI_EXTRA_ARGS:-}
+    echo "openamr ui: blocked until the UI launch passes and validates the rosbridge bind address and topic/service access policy" >&2
+    echo "openamr ui: OPENAMR_ROSBRIDGE_ADDRESS alone does not configure the rosbridge endpoint" >&2
+    exit 3
     ;;
 *)
     echo "openamr-run.sh: unknown role '$role'" >&2
