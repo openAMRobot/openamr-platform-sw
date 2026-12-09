@@ -1,6 +1,32 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+  <!-- ── Contact friction ───────────────────────────────────────────────────
+       The URDF to SDF conversion drops a raw <surface> written under <gazebo reference>
+       (gz sdf -p warns "surface, child of link, not defined in SDF" and copies it to the
+       link, where physics ignores it). Before this change every wheel contact therefore ran
+       at the default mu 1, and the four caster spheres, lumped into base_footprint by their
+       fixed joints, dragged at mu 1. <mu1>, <mu2> and <fdir1> are the tags the conversion
+       applies to every collision of the link, lumped ones included.
+       The values are the ones this file already carried: no new number.
+       The contact-stiffness values (kp, kd, min_depth, max_vel) of the old blocks were
+       dropped the same way and are not applied here; applying them is a separate decision.
+       slip1/slip2 0.001 of the drive wheels have no URDF tag and are not applied either.
+       Simulation estimates, not measured tyre or castor materials.
+       Test: test/test_gazebo_friction.py -->
+  <xacro:macro name="drive_wheel_friction">
+    <mu1>1.5</mu1>
+    <mu2>0.5</mu2>
+    <fdir1>1 0 0</fdir1>
+  </xacro:macro>
+  <!-- Frictionless support/slider approximation. The caster joints are fixed, so the
+       spheres cannot roll; mu 0 lets them slide under the base instead of dragging it.
+       Caster rolling and contact dynamics are not modelled and not verified. -->
+  <xacro:macro name="caster_friction">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </xacro:macro>
+
   <!-- ── World-level plugins (no reference attribute) ─────────────── -->
   <gazebo>
     <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
@@ -9,9 +35,9 @@
       <!-- wheel separation: track 0.400 m is a placeholder from the 2023 STEP and the general arrangement; decisions.yaml DRIVE-TRACK is open and the 2.0 wheel assembly will change it; Gate A unit measured 0.46 m (2026-06-19).
            Was 0.4075, superseded by Alex decision 2026-10-12 -->
       <wheel_separation>0.400</wheel_separation>
-      <!-- wheel radius 0.100 (Alex decision 2026-10-12, STEP MMP.00.00.00.000);
-           was 0.11, superseded by Alex decision 2026-10-12 -->
-      <wheel_radius>0.100</wheel_radius>
+      <!-- loaded wheel radius 0.098, equals the wheel collision radius (Alex decision 2026-11-15);
+           was 0.100 (Alex decision 2026-10-12), superseded by Alex decision 2026-11-15 -->
+      <wheel_radius>0.098</wheel_radius>
       <max_linear_acceleration>0.5</max_linear_acceleration>
       <min_linear_acceleration>-0.5</min_linear_acceleration>
       <max_angular_acceleration>1.0</max_angular_acceleration>
@@ -62,49 +88,13 @@
   <!-- ── Link-level: left_wheel_link ────────────────────────────────────── -->
   <gazebo reference="left_wheel_link">
     <material>Gazebo/DarkGrey</material>
-    <surface>
-      <friction>
-        <ode>
-          <mu>1.5</mu>
-          <mu2>0.5</mu2>
-          <fdir1>1 0 0</fdir1>
-          <slip1>0.001</slip1>
-          <slip2>0.001</slip2>
-        </ode>
-      </friction>
-      <contact>
-        <ode>
-          <kp>1e7</kp>
-          <kd>1</kd>
-          <min_depth>0.001</min_depth>
-          <max_vel>0.5</max_vel>
-        </ode>
-      </contact>
-    </surface>
+    <xacro:drive_wheel_friction/>
   </gazebo>
 
   <!-- ── Link-level: right_wheel_link ───────────────────────────────────── -->
   <gazebo reference="right_wheel_link">
     <material>Gazebo/DarkGrey</material>
-    <surface>
-      <friction>
-        <ode>
-          <mu>1.5</mu>
-          <mu2>0.5</mu2>
-          <fdir1>1 0 0</fdir1>
-          <slip1>0.001</slip1>
-          <slip2>0.001</slip2>
-        </ode>
-      </friction>
-      <contact>
-        <ode>
-          <kp>1e7</kp>
-          <kd>1</kd>
-          <min_depth>0.001</min_depth>
-          <max_vel>0.5</max_vel>
-        </ode>
-      </contact>
-    </surface>
+    <xacro:drive_wheel_friction/>
   </gazebo>
 
   <!-- ── Link-level: caster wheels ───────────────────────────────────── -->
@@ -115,22 +105,7 @@
     </gazebo>
     <gazebo reference="${prefix}_wheel_link">
       <material>Gazebo/DarkGrey</material>
-      <surface>
-        <friction>
-          <ode>
-            <mu>0.0</mu>
-            <mu2>0.0</mu2>
-          </ode>
-        </friction>
-        <contact>
-          <ode>
-            <kp>1e7</kp>
-            <kd>1</kd>
-            <min_depth>0.001</min_depth>
-            <max_vel>0.5</max_vel>
-          </ode>
-        </contact>
-      </surface>
+      <xacro:caster_friction/>
     </gazebo>
   </xacro:macro>
 
@@ -140,14 +115,50 @@
   <xacro:caster_gazebo prefix="br" />
 
   <!-- ── Link-level: camera_link — forward-facing RGB camera ──────── -->
-  <gazebo reference="camera_link">
-    <material>Gazebo/Black</material>
-    <sensor name="camera_sensor" type="camera">
-      <pose relative_to="camera_link">0 0 0 0 0 0</pose>
-      <topic>/rgb_image</topic>
-      <gz_frame_id>camera_optical_frame</gz_frame_id>
+  <xacro:if value="$(arg legacy_camera)">
+    <gazebo reference="camera_link">
+      <material>Gazebo/Black</material>
+      <sensor name="camera_sensor" type="camera">
+        <pose relative_to="camera_link">0 0 0 0 0 0</pose>
+        <topic>/rgb_image</topic>
+        <gz_frame_id>camera_optical_frame</gz_frame_id>
+        <update_rate>12</update_rate>
+        <camera>
+          <horizontal_fov>1.047</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>15.0</far>
+          </clip>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </camera>
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+
+  <!-- Gemini RGB-D simulation sensor. This is an idealized Gazebo sensor;
+       mount pose, optical calibration, and RGB/depth baseline are TBD and
+       must not be interpreted as Gemini/A6 physical measurements. Gazebo's
+       native RGBD sensor publishes one shared camera_info and uses the same
+       optical_frame_id for its RGB and depth image headers. -->
+  <gazebo reference="base_camera_link">
+    <sensor name="gemini_rgbd_sensor" type="rgbd_camera">
+      <pose relative_to="base_camera_link">0 0 0 0 0 0</pose>
+      <topic>/base_camera/rgbd</topic>
+      <gz_frame_id>base_camera_color_optical_frame</gz_frame_id>
       <update_rate>12</update_rate>
       <camera>
+        <!-- Provisional simulation settings, using the existing sim camera profile. -->
         <horizontal_fov>1.047</horizontal_fov>
         <image>
           <width>640</width>
@@ -158,11 +169,7 @@
           <near>0.05</near>
           <far>15.0</far>
         </clip>
-        <noise>
-          <type>gaussian</type>
-          <mean>0.0</mean>
-          <stddev>0.005</stddev>
-        </noise>
+        <optical_frame_id>base_camera_color_optical_frame</optical_frame_id>
       </camera>
       <always_on>true</always_on>
       <visualize>false</visualize>
@@ -210,7 +217,10 @@
           </horizontal>
         </scan>
         <range>
-          <min>0.40</min>
+          <!-- 0.05 m: RPLIDAR S3 datasheet minimum (config/sensor_profiles.yaml, lidar range_min). Was 0.40 m, which
+               hid everything in the first 0.40 m, the robot's own body included (#156, #83). With 0.05 m the body
+               returns are real and scan_body_filter_sim.yaml masks them. Simulation value, Proposed. -->
+          <min>0.05</min>
           <max>10.0</max>
           <resolution>0.01</resolution>
         </range>
