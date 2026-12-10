@@ -13,6 +13,14 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Added — Nav2: base speed limits that follow the arm status (10 Dec 2026, Proposed, interfaces #49)
+
+- `carry_speed_cap_node` sets the velocity smoother's `max_velocity` / `min_velocity` at run time and
+  publishes `nav2_msgs/SpeedLimit`: the STOWED limits while both arms are stowed and empty, the lower
+  CARRY limits otherwise, including with no or a stale arm status. It reads the limits back and sets
+  them again after a smoother restart. Not started by any launch file and no CARRY value is shipped:
+  ArmStatus is a proposed contract and the CARRY limits need an approved SAFETY-PROPOSAL.
+
 ### Simulation: motion limits per command layer (4 Dec 2026, Proposed)
 
 - `docs/architecture/motion_limits.md` and `openamrobot_sil/test/test_motion_limit_layers.py`:

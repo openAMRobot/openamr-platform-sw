@@ -38,6 +38,7 @@ setup(
             'navigation_status_node = openamrobot_nav2.navigation_status_node:main',
             'safety_stop_gate_node = openamrobot_nav2.safety_stop_gate_node:main',
             'ui_cmd_vel_relay_node = openamrobot_nav2.ui_cmd_vel_relay_node:main',
+            'carry_speed_cap_node = openamrobot_nav2.carry_speed_cap_node:main',
         ],
     },
 )
