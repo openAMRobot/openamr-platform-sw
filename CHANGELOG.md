@@ -21,6 +21,13 @@ This project follows a simple changelog structure:
   them again after a smoother restart. Not started by any launch file and no CARRY value is shipped:
   ArmStatus is a proposed contract and the CARRY limits need an approved SAFETY-PROPOSAL.
 
+### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
+
+- `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
+  receive PDOs of the host could still be queued in the drive emulator. A queued target is applied
+  after the power cycle (known, #159), so the test read 19 rpm where it expects zero. The test now
+  waits until the drive has taken every frame. Test only; the emulator is not changed.
+
 ### Simulation: motion limits per command layer (4 Dec 2026, Proposed)
 
 - `docs/architecture/motion_limits.md` and `openamrobot_sil/test/test_motion_limit_layers.py`:
