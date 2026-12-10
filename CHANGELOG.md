@@ -20,6 +20,15 @@ This project follows a simple changelog structure:
   after the power cycle (known, #159), so the test read 19 rpm where it expects zero. The test now
   waits until the drive has taken every frame. Test only; the emulator is not changed.
 
+### Simulation: motion limits per command layer (4 Dec 2026, Proposed)
+
+- `docs/architecture/motion_limits.md` and `openamrobot_sil/test/test_motion_limit_layers.py`:
+  speed and deceleration of Nav2, the smoother, docking, Gazebo DiffDrive and the ZLAC8015D
+  emulator against SPEED-CEILING and MASS-LEDGER D-29. Seven breaches declared against #172; no
+  parameter changed. Rebuilt from the stale draft #173 (19 Nov 2026 base): the wheel radius
+  moved 0.100->0.098 m in the gap (Alex, 15 Nov 2026), which moves the ZLAC8015D emulator's
+  declared figures; the test now derives them from one wheel-radius read instead of a literal.
+
 ### Changed — EKF reads /imu/data_raw directly (4 Dec 2026, Proposed, D-10, RC2-D02)
 
 - `ekf.yaml`'s `imu0` moves from `/imu/data` to `/imu/data_raw` (OpenAMRobot 2.0 base
