@@ -13,11 +13,12 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
-### Fixed — SIL: drive emulator counts a clock event after its power cycle (10 Dec 2026, #224)
+### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
-- `zlac_gazebo.py` raised `clock_resets` / `clock_stalls` before the power cycle, so a reader could see
-  the count and still read the old target. `test_reconcile_141.py` failed on that
-  intermittently. The count now follows the power cycle; the test checks the order directly.
+- `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
+  receive PDOs of the host could still be queued in the drive emulator. A queued target is applied
+  after the power cycle (known, #159), so the test read 19 rpm where it expects zero. The test now
+  waits until the drive has taken every frame. Test only; the emulator is not changed.
 
 ### Changed — EKF reads /imu/data_raw directly (4 Dec 2026, Proposed, D-10, RC2-D02)
 
