@@ -177,7 +177,8 @@ def launch_setup(context, *args, **kwargs):
     else:
         actions.append(IncludeLaunchDescription(
             src(bringup, 'real_bringup.launch.py'),
-            launch_arguments={'use_camera': use_camera}.items()))
+            launch_arguments={'use_camera': use_camera,
+                              'imu_topic': LaunchConfiguration('imu_topic')}.items()))
         # Goal routing (real only). navigation_launch remaps bt_navigator's goal to a name
         # nothing publishes to (platform-sw#90) - the docking node's own gate on /goal_pose
         # (undock-before-navigate) stays unchanged, out of this PR's scope (#124).
@@ -248,6 +249,10 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'use_camera', default_value='true',
             description='Real only: launch the IMX708 camera (false = lighter load).'),
+        DeclareLaunchArgument(
+            'imu_topic', default_value='/imu/data_raw', choices=['/imu/data_raw', '/imu/data'],
+            description=('Real only: IMU topic the EKF reads. /imu/data_raw = 2.0 base firmware '
+                         '(D-10); /imu/data = Gate A Teensy.')),
         DeclareLaunchArgument(
             'use_docking', default_value='',
             description='Empty (default) means OFF on BOTH profiles (D-19, Alex, 19 Nov owner '
