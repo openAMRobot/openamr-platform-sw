@@ -111,12 +111,13 @@ class GazeboZlac8015d(zlac8015d_emulator.Zlac8015dEmulator):
     def _follow_clock(self):
         """A reset or a stall of the clock is a power cycle: nothing from before it survives."""
         event = self._clock_watch.poll()
+        # Count after the power cycle: a reader that sees the count also sees the cycled drive.
         if event == 'reset':
+            self.power_cycle()
             self.clock_resets += 1
-            self.power_cycle()
         elif event == 'stall':
-            self.clock_stalls += 1
             self.power_cycle()
+            self.clock_stalls += 1
 
     def demand_rad_s(self):
         """Speed the drive asks of each wheel now (left, right), rad/s, positive forward."""

@@ -13,6 +13,12 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed — SIL: drive emulator counts a clock event after its power cycle (10 Dec 2026, #224)
+
+- `zlac_gazebo.py` raised `clock_resets` / `clock_stalls` before the power cycle, so a reader could see
+  the count and still read the old target. `test_reconcile_141.py` failed on that about once in a few
+  runs. The count now follows the power cycle; the test checks the order directly.
+
 ### Changed — EKF reads /imu/data_raw directly (4 Dec 2026, Proposed, D-10, RC2-D02)
 
 - `ekf.yaml`'s `imu0` moves from `/imu/data` to `/imu/data_raw` (OpenAMRobot 2.0 base

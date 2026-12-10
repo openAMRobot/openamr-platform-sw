@@ -52,11 +52,16 @@ def test_command_only_drive_comes_back_at_zero_after_a_clock_event(readonly_driv
     run_host(clock, host)
     assert wait_for(lambda: emu.enabled, 1.0) and wait_target(emu, [19, 19])
     frames(raw, 0x701)
+    # The count must not show before the power cycle is done (#224): record it as the cycle starts.
+    count_at_cycle, power_cycle = [], emu.power_cycle
+    emu.power_cycle = lambda: (count_at_cycle.append(getattr(emu, 'clock_%ss' % event)),
+                               power_cycle())
     if event == 'stall':
         clock.declare_stall()
     else:
         clock.reset(0.0)
     assert wait_for(lambda: getattr(emu, 'clock_%ss' % event) == 1, 1.0)
+    assert count_at_cycle == [0]
     assert not emu.enabled and emu.state()['target_rpm'] == [0, 0]   # power cycle
     assert emu.state()['link_loss_ms'] == LINK_LOSS_MS                # stored 2000h restored
     assert b'\x00' in frames(raw, 0x701)                              # boot-up of the drive
