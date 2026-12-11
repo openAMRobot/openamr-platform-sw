@@ -370,6 +370,18 @@ class NavigateToPoseGoalProxy(Node):
                         goal_handle.abort()
                 elif result_response.status == GoalStatus.STATUS_SUCCEEDED:
                     goal_handle.succeed()
+                elif goal_handle.is_cancel_requested:
+                    # #189 (Alex's #90 review, P2 item 3): the real goal can
+                    # end in any other terminal status - ABORTED is what
+                    # Nav2 reports when the gate cancels it - while this
+                    # wrapper's own public cancel was already requested.
+                    # That is the operator's own cancel, not a failure:
+                    # report CANCELED, same as the STATUS_CANCELED branch
+                    # above. Unlike that branch, no bounded wait is needed
+                    # here - by the time a non-CANCELED, non-SUCCEEDED
+                    # terminal result exists, an already-requested public
+                    # cancel has nothing left to race against.
+                    goal_handle.canceled()
                 else:
                     goal_handle.abort()
             return result_response.result
