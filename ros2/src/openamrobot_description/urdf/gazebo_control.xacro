@@ -159,15 +159,15 @@
       <update_rate>12</update_rate>
       <camera>
         <!-- Provisional simulation settings, using the existing sim camera profile. -->
-        <horizontal_fov>1.047</horizontal_fov>
+        <horizontal_fov>1.570796</horizontal_fov>
         <image>
           <width>640</width>
           <height>480</height>
           <format>R8G8B8</format>
         </image>
         <clip>
-          <near>0.05</near>
-          <far>15.0</far>
+          <near>0.17</near>
+          <far>20.0</far>
         </clip>
         <optical_frame_id>base_camera_color_optical_frame</optical_frame_id>
       </camera>
