@@ -13,6 +13,29 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
+
+- `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
+  receive PDOs of the host could still be queued in the drive emulator. A queued target is applied
+  after the power cycle (known, #159), so the test read 19 rpm where it expects zero. The test now
+  waits until the drive has taken every frame. Test only; the emulator is not changed.
+
+### Simulation: motion limits per command layer (4 Dec 2026, Proposed)
+
+- `docs/architecture/motion_limits.md` and `openamrobot_sil/test/test_motion_limit_layers.py`:
+  speed and deceleration of Nav2, the smoother, docking, Gazebo DiffDrive and the ZLAC8015D
+  emulator against SPEED-CEILING and MASS-LEDGER D-29. Seven breaches declared against #172; no
+  parameter changed. Rebuilt from the stale draft #173 (19 Nov 2026 base): the wheel radius
+  moved 0.100->0.098 m in the gap (Alex, 15 Nov 2026), which moves the ZLAC8015D emulator's
+  declared figures; the test now derives them from one wheel-radius read instead of a literal.
+
+### Changed — EKF reads /imu/data_raw directly (4 Dec 2026, Proposed, D-10, RC2-D02)
+
+- `ekf.yaml`'s `imu0` moves from `/imu/data` to `/imu/data_raw` (OpenAMRobot 2.0 base
+  firmware; no host IMU filter). A new `imu_topic` launch argument on `bringup.launch.py`,
+  `bringup_composed.launch.py` and `real_bringup.launch.py` keeps `/imu/data` selectable
+  for a Gate A (legacy Teensy) run. Rebuilt from the stale draft #129.
+
 ### Fixed — Nav2: operator cancel no longer reports ABORTED (4 Dec 2026, #189)
 
 - `navigate_to_pose_goal_proxy_node.py` and `navigate_through_poses_goal_proxy_node.py` reported the public goal as
