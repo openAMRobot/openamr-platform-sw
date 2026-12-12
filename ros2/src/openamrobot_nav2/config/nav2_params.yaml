@@ -363,12 +363,18 @@ global_costmap:
           obstacle_min_range: 0.0
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
-        # PROPOSED (24 Nov 2026, platform-sw #188): 0.35 / 3.5 -> 0.55 / 3.0. The inscribed radius of the footprint is
-        # 0.30 m, so 0.35 gave the global plan a cost band of 0.05 m beyond "touching": the plan ran along walls and
-        # past obstacles at that distance and the local controller, which has no clearance cost of its own, followed
-        # it (measured: chassis 0.019 to 0.037 m from a cart, 0.032 to 0.076 m from a wall). With 0.55 the band is
-        # 0.25 m; measured on the same scenarios: 0.144 m and 0.175 m at the least, same travel times, and a 0.80 m
-        # passage is avoided when another route exists (openamrobot_clearance_trials). Simulation values, not a site
+        # PROPOSED (24 Nov 2026, platform-sw #188): 0.35 / 3.5 -> 0.55 / 3.0. The inscribed radius of the footprint,
+        # as Nav2 computes and uses it internally (padded by the default footprint_padding of 0.01 m - not set
+        # anywhere in this repo, confirmed live in nav-status-tests CI: "the computed inscribed radius (0.300)"),
+        # is 0.30 m. The polygon's own raw geometric inscribed radius (min distance from base_link to the boundary,
+        # unpadded) is 0.29 m - checked 8 Dec 2026, Om's question on #49: both numbers are correct, they just answer
+        # different questions. The 0.30 m figure is the one that matters here, since it is what Nav2 itself compares
+        # inflation_radius against. So 0.35 gave the global plan a cost band of 0.05 m beyond "touching": the plan
+        # ran along walls and past obstacles at that distance and the local controller, which has no clearance cost
+        # of its own, followed it (measured: chassis 0.019 to 0.037 m from a cart, 0.032 to 0.076 m from a wall).
+        # With 0.55 the band is 0.25 m; measured on the same scenarios: 0.144 m and 0.175 m at the least, same
+        # travel times, and a 0.80 m passage is avoided when another route exists (openamrobot_clearance_trials).
+        # Simulation values, not a site
         # or robot acceptance value. The local costmap is unchanged.
         cost_scaling_factor: 3.0
         inflation_radius: 0.55
