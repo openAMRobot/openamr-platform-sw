@@ -110,6 +110,8 @@ def launch_setup(context, *args, **kwargs):
         use_docking = 'false'
         print('[bringup] D-19 (19 Nov): docking is off by default on both profiles '
               '(pass use_docking:=true only once #124 conditions are met)')
+    # platform-sw#125 supplies that server (docking_action_servers.sh): the opt-in above now
+    # has something to start, while the default stays OFF exactly as D-19 requires.
 
     # Map gating (Raj review PR2): the real robot must NOT silently fall back to the bundled
     # sim map.
