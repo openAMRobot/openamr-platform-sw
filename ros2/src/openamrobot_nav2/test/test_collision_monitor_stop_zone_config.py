@@ -37,11 +37,14 @@ below changes what the test accepts):
      the zone works across the width it claims to cover);
   7. collision_monitor's source_timeout is at most 0.5 s (D-16: a frozen scan for 1 s
      at 0.2 m/s is 20 cm unmonitored);
-  8. regression on the configured value: FootprintStop.min_points stays below the
-     pre-D-16 threshold of 6, so a future edit can't silently revert it unflagged
-     (this is a config regression, not a reachability claim - see the test's own
-     docstring for an open discrepancy against BotshareAI's 8 Nov #113 rationale).
+  8. FootprintStop.min_points is exactly the approved D-16 value, 2. Any other value
+     fails, also one that is still below the old threshold of 6;
+  9. the rotation and stopped shapes are the costmap footprint polygon as written,
+     without Nav2's footprint_padding. The costmap pads that polygon (0.01 m by
+     default, #223); collision_monitor does not pad its polygons.
 
+This is a configuration check. It is not physical safety acceptance and says
+nothing about stopping distance or the real sensor.
 Simulation results and configuration checks are not safety evidence.
 """
 import math
@@ -67,8 +70,8 @@ PROBE_MARGIN_M = 0.02
 OBSTACLE_MIN_WIDTH_M = 0.05
 # Angular resolution of the simulated scan: 360 samples over 2*pi (gazebo_control.xacro).
 SCAN_ANGULAR_RESOLUTION_RAD = math.radians(1.0)
-# Pre-D-16 threshold (#113, Mohamed's review): must not be reachable on this geometry.
-PRE_D16_MIN_POINTS_THRESHOLD = 6
+# Approved value (D-16, Alex, 8 Nov 2026). Was 6 before D-16.
+D16_MIN_POINTS = 2
 
 
 def _load_yaml(path):
@@ -266,31 +269,24 @@ class TestStopZone:
                 return
         pytest.fail('no zone contains the centre-line probe point (see the test above)')
 
-    def test_configured_min_points_is_below_the_pre_d16_six_point_threshold(self):
-        """
-        Regress on the configured value, not on reachability (D-16, #113).
-
-        FootprintStop.min_points must stay below the pre-D-16 threshold of 6, so
-        a future edit can't silently revert it without this test flagging it for
-        re-review.
-
-        NOT a reachability claim: on current main's geometry (effective range 0.15 m,
-        after the LiDAR minimum-range fix landed independently as #156/#204) 6 scan
-        returns from a 0.05 m obstacle ARE reachable at the worst-case probe (measured
-        8, not <6) - the opposite of the "6 is not reachable" premise BotshareAI's 8
-        Nov #113 comment gave for lowering it. That premise held for the geometry
-        before #156/#204 landed (effective range ~0.40-0.48 m, fewer returns at the
-        same obstacle width); it does not hold now. Asserting non-reachability here
-        would be a false claim forced to pass, which #35's own reviewers have
-        repeatedly warned against (do not invent geometry or a result to get a green
-        test). Flagged for Mohamed/Alex to confirm D-16's min_points: 2 stands on its
-        own merits (a tighter, still-safely-reachable bound) rather than on the
-        now-stale "6 is unreachable" reasoning.
-        """
+    def test_configured_min_points_is_the_approved_d16_value(self):
+        # Exact match, so a change to 3, 4 or 5 cannot pass for being below the old 6.
+        # Not a reachability claim: since #156/#204 a 0.05 m obstacle gives about 8
+        # returns at the worst probe, so 6 would be reachable too. 2 is the decision.
         min_points = int(self.monitor['FootprintStop']['min_points'])
-        assert min_points < PRE_D16_MIN_POINTS_THRESHOLD, (
-            f'FootprintStop.min_points is {min_points}, not below the pre-D-16 '
-            f'threshold of {PRE_D16_MIN_POINTS_THRESHOLD} (D-16, #113)')
+        assert min_points == D16_MIN_POINTS, (
+            f'FootprintStop.min_points is {min_points}, D-16 approves '
+            f'{D16_MIN_POINTS} (#113). Changing it needs a new decision')
+
+    def test_rotation_and_stopped_shapes_are_the_unpadded_footprint(self):
+        # The costmap pads this polygon by footprint_padding (0.01 m default, #223).
+        # collision_monitor does not pad, so these zones are the bare footprint.
+        block = self.monitor['FootprintStop']
+        for sub in ('rotation', 'stopped'):
+            points = yaml.safe_load(block[sub]['points'])
+            assert points == self.footprint, (
+                f'FootprintStop.{sub} is not the local costmap footprint polygon: '
+                f'{points} != {self.footprint}')
 
     def test_source_timeout_is_half_a_second_or_less(self):
         # D-16, #35: a frozen scan for 1 s at the configured max forward speed

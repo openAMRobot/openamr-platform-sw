@@ -22,15 +22,38 @@ This project follows a simple changelog structure:
   shape could stay selected through a rotate or reverse command. `test_collision_monitor_stop_zone_config.py` checks
   the stop zone exists, is fixed geometry in `base_link`, applies at the configured forward speed, the effective
   minimum range (max of the LiDAR's own minimum and the monitor's `scan.min_range`) is inside it across the
-  footprint width, `min_points` is reachable by a 0.05 m obstacle at the worst-case (side) probe, and a regression on
-  the configured value against the pre-D-16 threshold of 6. That last regression is **not** a reachability claim:
-  with the LiDAR minimum-range fix already on main (#156/#204), 6 returns are measured reachable here (8, not <6),
-  the opposite of the premise given for lowering it - flagged for Mohamed/Alex, not silently resolved either way.
+  footprint width, `min_points` is reachable by a 0.05 m obstacle at the worst-case (side) probe, and `min_points` is
+  exactly the approved value 2 (12 Dec 2026: was "below 6", which a change to 3 would have passed). Not a
+  reachability claim: since #156/#204, 6 returns would be reachable too. The test also checks that the rotation and
+  stopped shapes are the costmap footprint polygon without Nav2's `footprint_padding` (#223).
   Rotation and stopped sub-polygon geometry (exact linear ranges, the already-approved local_costmap footprint used
   as their shape) is this session's own reading of "full footprint width" / "shaped as the robot's own footprint" -
   the decision gave the numbers for `min_points`/`source_timeout`/width, not literal rotation/stopped coordinates -
-  not yet confirmed by Mohamed or Alex. Behavioural test with a real `collision_monitor` (rotate/reverse into the
-  zone) is the next PR, per BotshareAI's 8 Nov #113 comment. Simulation configuration check only, not safety evidence.
+  not yet confirmed by Mohamed or Alex. Behavioural validation with a real `collision_monitor` (motion transitions,
+  missing scan data) is #233. Simulation configuration check only, not safety evidence.
+
+### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
+
+- `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
+  receive PDOs of the host could still be queued in the drive emulator. A queued target is applied
+  after the power cycle (known, #159), so the test read 19 rpm where it expects zero. The test now
+  waits until the drive has taken every frame. Test only; the emulator is not changed.
+
+### Simulation: motion limits per command layer (4 Dec 2026, Proposed)
+
+- `docs/architecture/motion_limits.md` and `openamrobot_sil/test/test_motion_limit_layers.py`:
+  speed and deceleration of Nav2, the smoother, docking, Gazebo DiffDrive and the ZLAC8015D
+  emulator against SPEED-CEILING and MASS-LEDGER D-29. Seven breaches declared against #172; no
+  parameter changed. Rebuilt from the stale draft #173 (19 Nov 2026 base): the wheel radius
+  moved 0.100->0.098 m in the gap (Alex, 15 Nov 2026), which moves the ZLAC8015D emulator's
+  declared figures; the test now derives them from one wheel-radius read instead of a literal.
+
+### Changed — EKF reads /imu/data_raw directly (4 Dec 2026, Proposed, D-10, RC2-D02)
+
+- `ekf.yaml`'s `imu0` moves from `/imu/data` to `/imu/data_raw` (OpenAMRobot 2.0 base
+  firmware; no host IMU filter). A new `imu_topic` launch argument on `bringup.launch.py`,
+  `bringup_composed.launch.py` and `real_bringup.launch.py` keeps `/imu/data` selectable
+  for a Gate A (legacy Teensy) run. Rebuilt from the stale draft #129.
 
 ### Fixed — Nav2: operator cancel no longer reports ABORTED (4 Dec 2026, #189)
 
