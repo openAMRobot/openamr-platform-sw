@@ -13,6 +13,13 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Added — bringup: the workspace sets the CycloneDDS participant limit (12 Dec 2026, Proposed, #230)
+
+- `openamrobot_bringup` installs `config/cyclonedds.xml` (`MaxAutoParticipantIndex` 120) and an environment hook
+  that points `CYCLONEDDS_URI` at it when the variable is empty. A shell that sources the workspace no longer needs
+  the export by hand; a site setting is left alone. Measured locally: 40 node processes on one host, 32 start with
+  the default and 40 with the workspace sourced. The CI workflows and the quick start keep their own copies for now.
+
 ### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
 - `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
