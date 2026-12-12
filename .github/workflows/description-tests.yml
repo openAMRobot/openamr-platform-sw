@@ -122,7 +122,7 @@ jobs:
           python3 -m pytest -v -p no:cacheprovider --junitxml=gazebo-friction.xml \
             ros2/src/openamrobot_description/test/test_gazebo_friction.py
 
-      - name: Check that all fourteen friction tests ran
+      - name: Check that all sixteen friction tests ran
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -130,7 +130,7 @@ jobs:
           suite = root if root.tag == 'testsuite' else root.find('testsuite')
           tests, skipped = int(suite.get('tests')), int(suite.get('skipped'))
           print(f'{tests} tests, {skipped} skipped')
-          assert tests == 14 and skipped == 0, 'expected 14 friction tests, none skipped'
+          assert tests == 16 and skipped == 0, 'expected 16 friction tests, none skipped'
           PY
 
       # The fix is reverted to its parent (f71f9f1, raw <surface> under <gazebo reference>):
@@ -159,6 +159,6 @@ jobs:
           errors, skipped = int(suite.get('errors')), int(suite.get('skipped'))
           print(f'reverted: exit {sys.argv[1]}, {tests} tests, {failed} failed, '
                 f'{errors} errors, {skipped} skipped')
-          assert sys.argv[1] == '1' and tests == 14 and failed == 13
+          assert sys.argv[1] == '1' and tests == 16 and failed == 15
           assert errors == 0 and skipped == 0
           PY
