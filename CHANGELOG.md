@@ -13,6 +13,25 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Changed — Nav2: collision_monitor stop zone per D-16, three sub-polygons, min_points 2 (6 Dec 2026, Proposed, #113, #35)
+
+- `FootprintStop` velocity polygon added to `collision_monitor`: sub-polygons `forward`, `rotation`, `stopped`
+  (catch-all, last) at full footprint width, `min_points: 2` (was 6 on the single `forward`-only pre-D-16 shape),
+  `source_timeout: 0.5` (was 1.0). Decided by Alex 8 Nov 2026 (P-03 rev20.6 item 30 A2), closing the gap Mohamed found
+  on #35: Nav2's VelocityPolygon keeps the previously matched sub-polygon when none matches, so a single `forward`
+  shape could stay selected through a rotate or reverse command. `test_collision_monitor_stop_zone_config.py` checks
+  the stop zone exists, is fixed geometry in `base_link`, applies at the configured forward speed, the effective
+  minimum range (max of the LiDAR's own minimum and the monitor's `scan.min_range`) is inside it across the
+  footprint width, `min_points` is reachable by a 0.05 m obstacle at the worst-case (side) probe, and `min_points` is
+  exactly the approved value 2 (12 Dec 2026: was "below 6", which a change to 3 would have passed). Not a
+  reachability claim: since #156/#204, 6 returns would be reachable too. The test also checks that the rotation and
+  stopped shapes are the costmap footprint polygon without Nav2's `footprint_padding` (#223).
+  Rotation and stopped sub-polygon geometry (exact linear ranges, the already-approved local_costmap footprint used
+  as their shape) is this session's own reading of "full footprint width" / "shaped as the robot's own footprint" -
+  the decision gave the numbers for `min_points`/`source_timeout`/width, not literal rotation/stopped coordinates -
+  not yet confirmed by Mohamed or Alex. Behavioural validation with a real `collision_monitor` (motion transitions,
+  missing scan data) is #233. Simulation configuration check only, not safety evidence.
+
 ### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
 - `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
