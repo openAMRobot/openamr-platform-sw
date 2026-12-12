@@ -57,6 +57,19 @@ The standard RViz "2D Goal Pose" tool (publishes `/goal_pose`) works in all case
 > `openamrobot_docking/config/dock_trigger.yaml` for your real map. Without the dock, navigation still
 > works (goals are forwarded) — only docking/undocking is inactive.
 
+## CycloneDDS participant limit (Proposed, #230)
+
+CycloneDDS allows 32 participants per host by default. The full stack uses them all, and then
+new nodes and every `ros2` command fail with "Failed to find a free participant index".
+
+Sourcing the workspace now sets `CYCLONEDDS_URI` to `config/cyclonedds.xml` of this package,
+which raises the limit (`MaxAutoParticipantIndex` 120). No export by hand is needed.
+
+- A `CYCLONEDDS_URI` that is already set is left alone, so a site can use its own file.
+- It applies to shells that source this workspace. Other workspaces (upper body, UI) and
+  containers still need their own setting.
+- 120 is the value used by hand until now. What the full 2.0 stack needs is not measured.
+
 ## Individual commands (compose the stack by hand)
 
 `bringup.launch.py` is the one-shot command. But you can also launch each **layer in its own

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CycloneDDS allows 32 participants per host by default (index 0 to 31). The full stack
+     uses them all, and then every new node and ros2 command fails to start (#230). -->
+<CycloneDDS>
+  <Domain Id="any">
+    <Discovery>
+      <MaxAutoParticipantIndex>120</MaxAutoParticipantIndex>
+    </Discovery>
+  </Domain>
+</CycloneDDS>
