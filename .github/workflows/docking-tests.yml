@@ -17,12 +17,17 @@ on:
       # (review on #125: path filters that miss the config leave the regression silent).
       - 'ros2/src/openamrobot_nav2/config/**'
       - '.github/workflows/docking-tests.yml'
+      # STATE.md carries the docking evidence rows this workflow produces. Without it here, a
+      # STATE.md-only commit cannot satisfy the required checks - the workflow never runs - and
+      # the pull request is unmergeable however green it is (found merging #125).
+      - 'STATE.md'
   push:
     branches: [main]
     paths:
       - 'ros2/src/openamrobot_docking/**'
       - 'ros2/src/openamrobot_nav2/config/**'
       - '.github/workflows/docking-tests.yml'
+      - 'STATE.md'
   workflow_dispatch:
 
 permissions:
