@@ -13,6 +13,14 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Added — Nav2: base speed limits that follow the arm status (10 Dec 2026, Proposed, interfaces #49)
+
+- `carry_speed_cap_node` sets the velocity smoother's `max_velocity` / `min_velocity` at run time and
+  publishes `nav2_msgs/SpeedLimit`: the STOWED limits while both arms are stowed and empty, the lower
+  CARRY limits otherwise, including with no or a stale arm status. It reads the limits back and sets
+  them again after a smoother restart. Not started by any launch file and no CARRY value is shipped:
+  ArmStatus is a proposed contract and the CARRY limits need an approved SAFETY-PROPOSAL.
+
 ### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
 - `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while

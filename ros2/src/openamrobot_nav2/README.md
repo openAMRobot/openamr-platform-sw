@@ -317,3 +317,23 @@ The tolerances come from the arm reach of the Build 1 work-shelf grasp (openamr-
 `use_rotate_to_heading: true`) with `station_goal_checker`. It is meant for the Baseline 1 forward retreat, where the
 graceful controller's path-length goal latch can stop the robot outside the 0.025 m checker. The shelf approach keeps
 `navigate_to_station.xml` and `StationApproach`.
+
+## Base speed limits by arm status (Proposed, 10 Dec 2026)
+
+`carry_speed_cap_node` lowers the base speed limits while the arms are not both stowed and
+empty (ArmStatus, interfaces #49, still a proposed contract).
+
+- It sets `max_velocity` and `min_velocity` of the velocity smoother at run time. Every command
+  source passes the smoother, so the limit covers Nav2, docking and manual driving.
+- It publishes `nav2_msgs/SpeedLimit` on `speed_limit`, so the Nav2 controller plans at the
+  limited linear speed. The smoother stays the hard limit for linear and angular speed.
+- No status, a stale status or a new session all mean the lower limits.
+- It reads the limits back every period and sets them again, so a restarted smoother is capped
+  again.
+
+The four limit vectors (`stowed_max_velocity`, `stowed_min_velocity`, `carry_max_velocity`,
+`carry_min_velocity`) and `freshness_timeout_s` are required parameters. No CARRY value is
+shipped: they need an approved SAFETY-PROPOSAL. No launch file starts the node yet.
+
+It selects a limit; it does not stop the base. Blocking on an arm that is neither STOWED nor
+CARRY belongs to the stop gate. A software limit, not a safety function.
