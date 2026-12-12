@@ -57,6 +57,21 @@ The standard RViz "2D Goal Pose" tool (publishes `/goal_pose`) works in all case
 > `openamrobot_docking/config/dock_trigger.yaml` for your real map. Without the dock, navigation still
 > works (goals are forwarded) — only docking/undocking is inactive.
 
+## Robot profiles (Proposed, #238)
+
+`robot_profile` selects the Nav2 parameters. The default changes nothing.
+
+```bash
+ros2 launch openamrobot_bringup bringup.launch.py sim:=false map:=/path/map.yaml robot_profile:=lab
+```
+
+- `2.0` (default): `openamrobot_nav2/config/nav2_params.yaml` as it is.
+- `lab`: the Release 1 lab robot. `config/profiles/lab.yaml` is applied on top and lists only
+  the parameters that differ. A key that `nav2_params.yaml` does not have is refused.
+- `lab.yaml` sets no value yet, so both profiles run the same values today. The lab values
+  are decided after the robot check (#237).
+- It does not select the LiDAR driver or the IMU topic; those keep their own arguments.
+
 ## Individual commands (compose the stack by hand)
 
 `bringup.launch.py` is the one-shot command. But you can also launch each **layer in its own

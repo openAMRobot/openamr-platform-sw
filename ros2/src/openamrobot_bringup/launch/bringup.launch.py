@@ -62,16 +62,39 @@ def _truthy(value):
     return str(value).lower() in ('true', '1', 'yes')
 
 
-def _params_with_map(nav2_share, map_file, is_sim):
+ROBOT_PROFILES = ('2.0', 'lab')
+
+
+def _apply_overlay(base, overlay, path=''):
+    """Set the overlay's leaf values in base. A key base does not have is an error."""
+    for key, value in (overlay or {}).items():
+        where = f'{path}.{key}' if path else str(key)
+        if key not in base:
+            raise RuntimeError(f'robot profile sets {where}, which nav2_params.yaml does not have')
+        if isinstance(value, dict) and isinstance(base[key], dict):
+            _apply_overlay(base[key], value, where)
+        else:
+            base[key] = value
+
+
+def _params_with_map(nav2_share, map_file, is_sim, robot_profile='2.0'):
     """
     Write a temp copy of nav2_params.yaml with map_server.yaml_filename = map_file.
 
     Returns the temp file path. Lets localization run its simple (no map-condition) node
     while map_server still gets the map — deterministic across includes.
+
+    robot_profile other than 2.0 applies config/profiles/<profile>.yaml on top (#237).
     """
     src_yaml = os.path.join(nav2_share, 'config', 'nav2_params.yaml')
     with open(src_yaml) as f:
         data = yaml.safe_load(f)
+    if robot_profile not in ROBOT_PROFILES:
+        raise RuntimeError(
+            f'unknown robot_profile {robot_profile!r}, expected one of {ROBOT_PROFILES}')
+    if robot_profile != '2.0':
+        with open(os.path.join(nav2_share, 'config', 'profiles', robot_profile + '.yaml')) as f:
+            _apply_overlay(data, yaml.safe_load(f))
     data.setdefault('map_server', {}).setdefault('ros__parameters', {})['yaml_filename'] = map_file
     if not is_sim:
         # The real robot is almost never at the map origin at startup. nav2_params.yaml has
@@ -98,6 +121,7 @@ def launch_setup(context, *args, **kwargs):
     use_camera = LaunchConfiguration('use_camera').perform(context)
     use_docking = LaunchConfiguration('use_docking').perform(context)
     map_file = LaunchConfiguration('map').perform(context)
+    robot_profile = context.launch_configurations.get('robot_profile', '2.0')
     is_sim = _truthy(sim)
 
     # D-19 (Alex, 19 Nov owner decision on platform-sw#90's item 1, superseding the
@@ -200,7 +224,7 @@ def launch_setup(context, *args, **kwargs):
 
     # --- same Nav2 stack on top of either source ---
     # map injected via a temp params file (see module docstring); localization runs map:=''.
-    params_with_map = _params_with_map(nav2, map_file, is_sim)
+    params_with_map = _params_with_map(nav2, map_file, is_sim, robot_profile)
     actions.append(IncludeLaunchDescription(
         src(nav2, 'localization_launch.py'),
         launch_arguments={
@@ -219,7 +243,10 @@ def launch_setup(context, *args, **kwargs):
         src(nav2, 'navigation_launch.py'),
         # navigation_launch no longer runs a scan filter (it's owned by the data source above) —
         # it only consumes /scan_filtered. Exactly one /scan_filtered publisher per profile.
-        launch_arguments={'use_sim_time': sim, 'enabled_producers': enabled_producers}.items()))
+        # Same params file as localization, so a robot profile reaches the controller,
+        # the smoother, the costmaps and the collision monitor as well (#237).
+        launch_arguments={'use_sim_time': sim, 'enabled_producers': enabled_producers,
+                          'params_file': params_with_map}.items()))
     actions.append(IncludeLaunchDescription(
         src(nav2, 'map_saver_launch.py'),
         launch_arguments={'use_sim_time': sim}.items()))
@@ -253,6 +280,10 @@ def generate_launch_description():
             'imu_topic', default_value='/imu/data_raw', choices=['/imu/data_raw', '/imu/data'],
             description=('Real only: IMU topic the EKF reads. /imu/data_raw = 2.0 base firmware '
                          '(D-10); /imu/data = Gate A Teensy.')),
+        DeclareLaunchArgument(
+            'robot_profile', default_value='2.0', choices=list(ROBOT_PROFILES),
+            description=('Nav2 parameter profile. 2.0 = nav2_params.yaml as it is; lab = the '
+                         'Release 1 lab robot, config/profiles/lab.yaml applied on top (#237).')),
         DeclareLaunchArgument(
             'use_docking', default_value='',
             description='Empty (default) means OFF on BOTH profiles (D-19, Alex, 19 Nov owner '

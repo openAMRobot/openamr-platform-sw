@@ -13,6 +13,14 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Added — bringup: `robot_profile` launch argument for a lab robot parameter profile (12 Dec 2026, Proposed, #238)
+
+- `bringup.launch.py` takes `robot_profile` (`2.0` default, `lab`). `lab` applies
+  `openamrobot_nav2/config/profiles/lab.yaml` on top of `nav2_params.yaml`; an unknown key is refused. The same
+  parameter file now goes to `navigation_launch.py` as well as `localization_launch.py`. `lab.yaml` sets no value
+  yet (#237), so nothing changes for either robot today. One simulated bring-up with `robot_profile:=lab`: all
+  Nav2 nodes active.
+
 ### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
 - `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
