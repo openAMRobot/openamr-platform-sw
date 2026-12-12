@@ -90,7 +90,8 @@ def _params_with_map(nav2_share, map_file, is_sim, robot_profile='2.0'):
     with open(src_yaml) as f:
         data = yaml.safe_load(f)
     if robot_profile not in ROBOT_PROFILES:
-        raise RuntimeError(f'unknown robot_profile {robot_profile!r}, expected one of {ROBOT_PROFILES}')
+        raise RuntimeError(
+            f'unknown robot_profile {robot_profile!r}, expected one of {ROBOT_PROFILES}')
     if robot_profile != '2.0':
         with open(os.path.join(nav2_share, 'config', 'profiles', robot_profile + '.yaml')) as f:
             _apply_overlay(data, yaml.safe_load(f))
