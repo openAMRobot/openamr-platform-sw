@@ -157,8 +157,7 @@ jobs:
           cd nav2_ws
           # Non-fatal: whether the server exists is decided by the next step, which reports the
           # environment condition instead of failing the job on it.
-          colcon build --packages-select opennav_docking --cmake-args -DCMAKE_BUILD_TYPE=Release \
-            || echo "::warning title=Source build of opennav_docking failed::The container cannot supply the docking server in this run; the live check will be reported as NOT RUN." 
+          colcon build --packages-select opennav_docking --cmake-args -DCMAKE_BUILD_TYPE=Release
 
       - name: Build openamrobot_docking
         shell: bash
