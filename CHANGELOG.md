@@ -13,6 +13,13 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
+
+- `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
+  simulated plant. Same change as rc.1 (`4948644`), which was not on main. Calibration of the twin
+  only: the model and the DiffDrive plug-in keep 0.400 m, and it is not a measurement of the real base.
+- `test_sil_config.py`: one new test; `sil-tests` protocol count 228 -> 229.
+
 ### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
 - `test_command_only_drive_comes_back_at_zero_after_a_clock_event` triggered the clock event while
