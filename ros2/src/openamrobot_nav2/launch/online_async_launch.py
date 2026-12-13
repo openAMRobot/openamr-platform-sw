@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2021-2026 OpenAMRobot (Botshare LTD)
-"""SLAM mapping, asynchronous mode.
+"""
+SLAM mapping, asynchronous mode.
 
 This file only includes the launch file that the slam_toolbox package installs
 and passes the OpenAMRobot parameter file as the default. slam_toolbox is a
