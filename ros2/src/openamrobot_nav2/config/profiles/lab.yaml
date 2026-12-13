@@ -1,0 +1,10 @@
+# Lab robot profile (Release 1 unit: RPLIDAR A1, Teensy base). Proposed, #237.
+#
+# An overlay on nav2_params.yaml: list only the parameters that differ from the 2.0 values,
+# under the same node and ros__parameters keys. A key that is not in nav2_params.yaml is an
+# error, so a typo cannot pass as a new parameter.
+#
+# No value is set yet. The candidates (acc_lim_theta, decel_lim_theta, footprint rear edge,
+# global inflation_radius) are evaluated on the robot first (#237). Until then this profile
+# runs the 2.0 values.
+{}
