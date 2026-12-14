@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- OpenAMRobot 2.0 compute variants of hardware rev23. Included by robo_urdf.urdf.xacro, which
+     declares the xacro arg compute_variant (default A).
+
+       compute_variant:=A (default, the standard build): compute_j401_link, the Jetson Orin on the
+                          J401 carrier on cartridge ELP-L on the bridge deck.
+       compute_variant:=B (option): compute_thor_link (Jetson AGX Thor Developer Kit, NVIDIA
+                          945-14070-0085-000), dcdc_ddr240_link (Mean Well DDR-240B-24) and
+                          lower_panel_lwp01_link (printed lower panel LWP-01-L/R rev A), under the bridge.
+
+     The two variants are never fitted together and never appear in one expansion; any other value
+     fails the expansion.
+
+     Source: OpenAMRobot_2.0_rev23_roadmap_data_pack_issue2_2026-12-14, cad/frames_rev23_A.json
+     (jetson_J401) and cad/frames_rev23_B.json (thor, dcdc_DDR240, lower_panel_LWP01): axis-aligned
+     bounding boxes of the CAD bodies in the pack frame (floor under the drive-axle midpoint, that is
+     base_footprint; x forward, y left, z up). Each link frame is at its box centre in base_link
+     (pack z - 0.098); visual and collision are that box. Envelopes, not the parts: the LWP-01 box
+     is the envelope of the panel with its walls and so encloses the Thor and the converter boxes.
+
+     Visual materials (colour scheme of 14 Dec 2026, .github decisions.yaml COLOUR-SCHEME): the
+     printed lower panel inside the base is brand orange #FF9500; the purchased parts keep a dark
+     grey (equipment_dark of robo_urdf.urdf.xacro).
+
+     Mass: none of these links carries an <inertial> (allowed for fixed links). The masses of this
+     package have one source, config/roadmap_mass_export.yaml (README, test_base_mass.py), and none
+     is written into the xacro by hand. That pinned export is not variant aware: it already counts the
+     Orin and J401 estimates (CMP-001, CMP-002, CMP-003, CMP-005, CMP-007) and the DDR-240B-24
+     0.8 kg (PWR-030) on base_link, in both variants. The Thor Developer Kit has no mass source; the
+     LWP-01 halves have a filament estimate (200 g + 201 g, data pack bom/printed_parts.json) that
+     belongs in the docs mass ledger first. A variant-aware export is open. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <material name="printed_orange">
+    <color rgba="1.0 0.584 0.0 1"/>
+  </material>
+
+  <!-- Box between two corners given in the pack frame (floor), fixed to base_link at its centre. -->
+  <xacro:macro name="rev23_box_link" params="name bbox_min bbox_max material">
+    <xacro:property name="cx" value="${(bbox_min[0] + bbox_max[0]) / 2}"/>
+    <xacro:property name="cy" value="${(bbox_min[1] + bbox_max[1]) / 2}"/>
+    <xacro:property name="cz" value="${(bbox_min[2] + bbox_max[2]) / 2 - 0.098}"/>
+    <xacro:property name="size"
+      value="${'%g %g %g' % (bbox_max[0] - bbox_min[0], bbox_max[1] - bbox_min[1], bbox_max[2] - bbox_min[2])}"/>
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${size}"/>
+        </geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <box size="${size}"/>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="${name[:-5]}_joint" type="fixed">
+      <origin xyz="${'%g %g %g' % (cx, cy, cz)}" rpy="0 0 0"/>
+      <parent link="base_link"/>
+      <child link="${name}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:property name="compute_variant" value="$(arg compute_variant)"/>
+  <xacro:unless value="${compute_variant in ['A', 'B']}">
+    <xacro:property name="compute_variant_check" lazy_eval="false"
+      value="${xacro.fatal('Invalid xacro arg compute_variant:=' + str(compute_variant) + '. Accepted values: A (default, Orin on the J401 carrier), B (option, Jetson AGX Thor Developer Kit with DDR-240B-24 on LWP-01)')}"/>
+  </xacro:unless>
+
+  <!-- Variant A: frames_rev23_A.json jetson_J401, bbox (0.1579, 0.1115, 0.1982) to (0.2761, 0.2265, 0.2305);
+       rev22 to rev23 the bridge deck content is 4.2 mm higher (cad/frames_changed_rev22_to_rev23.json). -->
+  <xacro:if value="${compute_variant == 'A'}">
+    <xacro:rev23_box_link name="compute_j401_link" material="equipment_dark"
+      bbox_min="${[0.1579, 0.1115, 0.1982]}" bbox_max="${[0.2761, 0.2265, 0.2305]}"/>
+  </xacro:if>
+
+  <!-- Option B: frames_rev23_B.json thor (0.141, -0.1016, 0.057) to (0.2534, 0.1416, 0.1139), lying flat, I/O to
+       the front, 20 mm left of the centre line; dcdc_DDR240 (0.1545, -0.1856, 0.057) to (0.268, -0.1456, 0.1822),
+       upright on the right DIN rail; lower_panel_LWP01 (0.137, -0.2, 0.054) to (0.258, 0.216, 0.14). -->
+  <xacro:if value="${compute_variant == 'B'}">
+    <xacro:rev23_box_link name="compute_thor_link" material="equipment_dark"
+      bbox_min="${[0.141, -0.1016, 0.057]}" bbox_max="${[0.2534, 0.1416, 0.1139]}"/>
+    <xacro:rev23_box_link name="dcdc_ddr240_link" material="equipment_dark"
+      bbox_min="${[0.1545, -0.1856, 0.057]}" bbox_max="${[0.268, -0.1456, 0.1822]}"/>
+    <xacro:rev23_box_link name="lower_panel_lwp01_link" material="printed_orange"
+      bbox_min="${[0.137, -0.2, 0.054]}" bbox_max="${[0.258, 0.216, 0.14]}"/>
+  </xacro:if>
+
+</robot>

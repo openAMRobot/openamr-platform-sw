@@ -538,6 +538,13 @@ Stephen Brawner (brawner@gmail.com)
   <!-- OpenAMRobot 2.0 sensor frames: Gemini 336L, IMU, TF-Luna, MB7060 (#49) -->
   <xacro:include filename="sensors.xacro" />
 
+  <!-- Compute variant of hardware rev23 (data pack issue 2, 14 Dec 2026): A (default) the Orin on the
+       J401 carrier, B (option) the Jetson AGX Thor Developer Kit with the DDR-240B-24 converter on the
+       printed lower panel LWP-01; never both. Any other value fails the expansion. No launch file
+       passes it, so every launch keeps variant A. Links and sources in compute.xacro. -->
+  <xacro:arg name="compute_variant" default="A"/>
+  <xacro:include filename="compute.xacro" />
+
   <xacro:include filename="gazebo_control.xacro" />
 
 

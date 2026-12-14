@@ -17,6 +17,8 @@ openamrobot_description/
 ├── urdf/
 │   ├── robo_urdf.urdf.xacro    ← main robot model (includes camera_link + camera_optical_frame)
 │   ├── gazebo_control.xacro    ← Gazebo plugins (diff-drive, LiDAR, RGB camera) + friction
+│   ├── sensors.xacro           ← 2.0 sensor frames (Gemini 336L, IMU, TF-Luna, MB7060)
+│   ├── compute.xacro           ← rev23 compute variants (xacro arg compute_variant)
 │   └── robot.sdf
 ├── package.xml
 └── setup.py
@@ -31,6 +33,17 @@ ros2 launch openamrobot_description launch.py
 ```
 
 For Gazebo simulation, see the `openamrobot_gazebo` package.
+
+### xacro args
+
+| Arg | Values | Default | Effect |
+|---|---|---|---|
+| `base_tilt` | `bt05`, `bt10`, `bt15` | `bt10` | base camera pitch 5 / 10 / 15 deg up |
+| `legacy_camera` | `true`, `false` | `true` | legacy Gate A `camera_link` camera in Gazebo |
+| `compute_variant` | `A`, `B` | `A` | hardware rev23 (14 Dec 2026): `A`, the standard build, adds `compute_j401_link` (Orin on the J401 carrier on cartridge ELP-L); `B`, the option, adds `compute_thor_link` (Jetson AGX Thor Developer Kit), `dcdc_ddr240_link` (Mean Well DDR-240B-24) and `lower_panel_lwp01_link` (printed lower panel LWP-01). Never both; any other value fails the expansion. Box envelopes from the rev23 data pack, fixed to `base_link`, no inertial (see `urdf/compute.xacro`). |
+
+No launch file passes `compute_variant`, so every launch uses `A`. To see option B:
+`xacro urdf/robo_urdf.urdf.xacro compute_variant:=B`.
 
 ## Visual meshes
 
