@@ -29,4 +29,9 @@ scan_body_filter:
     # Sectors removed at ALL distances (flat [lo1, hi1, lo2, hi2, ...] degrees).
     full_mask_sectors_deg: [-45.0, 49.0]
     # Sectors where only close (< close_max) returns are removed.
-    close_mask_sectors_deg: [-108.0, -73.0, 73.0, 96.0]
+    # Rev23 (platform-sw #246 review, 14 Dec 2026): on rev23 the Orin on its J401 carrier stands on
+    # the bridge deck 0.12 to 0.25 m behind the S3, with its top above the scan plane (CAD: data pack
+    # frames_rev23_A.json jetson_J401, top 0.2305 m, scan plane 0.2228 m). The close sector is widened
+    # from -73 to -40 deg from the CAD and the simulation (-77 to -23 deg, 0.124 to 0.252 m).
+    # Not measured on a rev23 unit: re-measure on the first one.
+    close_mask_sectors_deg: [-108.0, -40.0, 73.0, 96.0]

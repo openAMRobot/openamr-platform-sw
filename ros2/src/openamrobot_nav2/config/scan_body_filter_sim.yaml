@@ -56,6 +56,12 @@ scan_body_filter:
     # thin parts. Stated here (not left to the node's default) because the parts at
     # -86..-84 and +84..+91 deg are measured in simulation now. The node's default has the same
     # numbers, taken from the real unit's side posts.
-    close_mask_sectors_deg: [-96.0, -73.0, 73.0, 96.0]
+    # Rev23 (platform-sw #246 review, 14 Dec 2026): the variant A compute box compute_j401_link
+    # (0.198 to 0.231 m above the floor) reaches into the scan plane (0.2228 m). Measured on fbfa613,
+    # headless gz_simulator.launch.py, raw /scan: new returns at -77 to -23 deg, 0.124 to 0.252 m.
+    # -42 to -23 is in the full mask; the close sector is widened from -73 to -40 deg so that
+    # -77 to -42 is taken below close_max (0.40 m) and walls behind it stay visible. The real
+    # Orin sits at the same place on rev23 (data pack frames_rev23_A.json jetson_J401).
+    close_mask_sectors_deg: [-96.0, -40.0, 73.0, 96.0]
     close_max: 0.40
     full_mask_sectors_deg: [-42.0, 42.0]

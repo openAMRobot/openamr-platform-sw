@@ -482,7 +482,7 @@ Stephen Brawner (brawner@gmail.com)
   <joint
     name="lidar_joint"
     type="fixed">
-    <!-- lidar_link origin at the scan-plane centre, 222.05 mm above the floor
+    <!-- lidar_link origin at the scan-plane centre, 222.75 mm above the floor since rev23 (222.05 mm before; history below)
          (MMP.07 bracket + 17.5 mm spacer, no standoffs; Alex decision 2026-10-16;
          z 0.124 rounds it to 222.0 mm)
          (0.098 + 0.124), mounted rotated 180 deg (Alex decision 2026-10-12,
