@@ -227,6 +227,20 @@ def test_urdf_materials_match_provenance(robot, provenance):
                                    err_msg=out['material'])
 
 
+# Colour scheme, Product Owner decision of 14 Dec 2026 (.github decisions.yaml COLOUR-SCHEME): the cover COV-01 and its
+# flanges (base_covers.stl) are satin aluminium #C9CDD1. Visual material only.
+SATIN_ALUMINIUM = [201 / 255, 205 / 255, 209 / 255, 1.0]
+
+
+def test_cover_material_is_satin_aluminium(robot, provenance):
+    colours = {m.get('name'): [float(v) for v in m.find('color').get('rgba').split()]
+               for m in robot.findall('material') if m.find('color') is not None}
+    np.testing.assert_allclose(colours['chassis_cover'], SATIN_ALUMINIUM, atol=1e-3)
+    np.testing.assert_allclose(provenance['outputs']['base_covers']['rgba'], SATIN_ALUMINIUM, atol=1e-3)
+    mesh_map = yaml.safe_load((PKG.parents[2] / 'tools' / 'cad' / 'base_mesh_map.yaml').read_text(encoding='utf-8'))
+    np.testing.assert_allclose(mesh_map['outputs']['base_covers']['colour'], SATIN_ALUMINIUM[:3], atol=1e-3)
+
+
 def test_glb_nodes_have_id_class_and_source(provenance):
     """The docs GLB has one node per part with id, class and source (PROVENANCE.yaml glb.nodes)."""
     glb = provenance['glb']

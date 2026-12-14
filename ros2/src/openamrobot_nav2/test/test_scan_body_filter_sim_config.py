@@ -125,6 +125,28 @@ def test_close_mask_takes_the_measured_thin_part():
     assert params['close_max'] > MEASURED_THIN_PART_MAX_RANGE_M
 
 
+# Rev23 (platform-sw #246 review, 14 Dec 2026): returns of the variant A compute box, measured on
+# fbfa613 in Gazebo, raw /scan. They must be taken by the full mask or by a close sector whose
+# close_max is above their range, or the robot sees its own Orin as an obstacle.
+MEASURED_COMPUTE_BOX_BAND_DEG = (-77.0, -23.0)
+MEASURED_COMPUTE_BOX_MAX_RANGE_M = 0.252
+
+
+def test_the_variant_a_compute_box_returns_are_masked():
+    with open(CONFIG_PATH) as f:
+        params = yaml.safe_load(f)['scan_body_filter']['ros__parameters']
+    full_flat = params['full_mask_sectors_deg']
+    full = [(full_flat[i], full_flat[i + 1]) for i in range(0, len(full_flat), 2)]
+    close_flat = params['close_mask_sectors_deg']
+    close = [(close_flat[i], close_flat[i + 1]) for i in range(0, len(close_flat), 2)]
+    lo, hi = MEASURED_COMPUTE_BOX_BAND_DEG
+    a = lo
+    while a <= hi:
+        assert _covers(full, a) or (_covers(close, a) and params['close_max'] > MEASURED_COMPUTE_BOX_MAX_RANGE_M), (
+            f'{a} deg of the compute box band is neither in full_mask_sectors_deg {full} '
+            f'nor in close_mask_sectors_deg {close} below close_max')
+        a += 1.0
+
 def test_the_mask_was_measured_at_the_simulated_lidar_minimum_range():
     # The bands above hold for this minimum range only: a body part nearer than the
     # minimum is invisible, so a lower minimum shows more body. A change of the
@@ -143,4 +165,5 @@ if __name__ == '__main__':
     test_close_mask_sectors_also_stay_clear_of_forward()
     test_close_mask_takes_the_measured_thin_part()
     test_the_mask_was_measured_at_the_simulated_lidar_minimum_range()
+    test_the_variant_a_compute_box_returns_are_masked()
     print('all scan_body_filter_sim.yaml checks passed')

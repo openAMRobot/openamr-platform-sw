@@ -13,6 +13,16 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Changed: hardware rev23 frames and compute variants (14 Dec 2026, #246, draft)
+
+- `imu_link` z 0.1210 -> 0.1252 (bridge deck content 4.2 mm higher) and `lidar_link` z 0.124 -> 0.1247
+  (RPLIDAR S3 on the tongue of bridge ELB-01 rev L, 0.7 mm higher), rev23 data pack issue 2,
+  `cad/frames_changed_rev22_to_rev23.json`. x, y and orientation unchanged.
+- New xacro arg `compute_variant`: `A` (default) adds `compute_j401_link`; `B` adds `compute_thor_link`,
+  `dcdc_ddr240_link` and `lower_panel_lwp01_link`; never both. Box envelopes from the pack, no inertial.
+  No launch argument added.
+- `test_rev23_frames.py` (13 tests); `description-tests` expects 235 tests.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the

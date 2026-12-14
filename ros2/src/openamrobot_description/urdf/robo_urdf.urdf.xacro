@@ -16,12 +16,19 @@ Stephen Brawner (brawner@gmail.com)
        in that old origin. They are shifted by z -0.034533 (0.063467 - 0.098) so they
        keep their height above the floor; the meshes themselves are unchanged. -->
   <!-- Visual materials of the 2.0 base meshes; the colours are listed per mesh in
-       meshes/PROVENANCE.yaml (chassis colours taken from the CAD). -->
+       meshes/PROVENANCE.yaml (base_chassis colour taken from the CAD).
+       chassis_cover (cover COV-01 and its two flanges): satin aluminium #C9CDD1, the colour scheme of the
+       Product Owner decision of 14 Dec 2026 (.github decisions.yaml COLOUR-SCHEME; target look, not yet in the
+       rev23 drawings and BOM); was 0.352 grey from the CAD. chassis_steel is unchanged: base_chassis.stl is one
+       mesh of the base plate (keeps its finish), the panels (side panels black, front and rear panels satin
+       aluminium) and the inside brackets and printed mounts (orange), so one material cannot show the scheme;
+       splitting it needs a regeneration from the STEP (tools/cad/base_mesh_map.yaml). Visual only; collision
+       geometry is unchanged. -->
   <material name="chassis_steel">
     <color rgba="0.352 0.352 0.352 1"/>
   </material>
   <material name="chassis_cover">
-    <color rgba="0.352 0.352 0.352 1"/>
+    <color rgba="0.788 0.804 0.82 1"/>
   </material>
   <material name="equipment_dark">
     <color rgba="0.2 0.2 0.22 1"/>
@@ -475,16 +482,21 @@ Stephen Brawner (brawner@gmail.com)
   <joint
     name="lidar_joint"
     type="fixed">
-    <!-- lidar_link origin at the scan-plane centre, 222.05 mm above the floor
+    <!-- lidar_link origin at the scan-plane centre, 222.75 mm above the floor since rev23 (222.05 mm before; history below)
          (MMP.07 bracket + 17.5 mm spacer, no standoffs; Alex decision 2026-10-16;
          z 0.124 rounds it to 222.0 mm)
          (0.098 + 0.124), mounted rotated 180 deg (Alex decision 2026-10-12,
          STEP MMP.00.00.00.000). Superseded by Alex decision 2026-10-12:
          xyz="0.35135 -0.0010251 0.1683" rpy="0 0 0". The lidar visual/collision
          shape is the RPLIDAR S3 cylinder (#49). CAD Rev B places the S3 centre
-         at x 0.321; lidar_link is kept at 0.330 until that is decided. -->
+         at x 0.321; lidar_link is kept at 0.330 until that is decided.
+         Rev23 (data pack issue 2, 14 Dec 2026, cad/frames_changed_rev22_to_rev23.json "lidar_S3"):
+         the S3 sits with its adapter plate LDR-04 on the flat tongue of bridge ELB-01 rev L (support
+         LDR-01, spacer LDR-02 and shims LDR-03 removed), 0.7 mm higher at the same x and y, so z is
+         0.124 + 0.0007 = 0.1247 (scan plane 222.75 mm above the floor); the offset from the S3 body to
+         the scan plane is kept. -->
     <origin
-      xyz="0.330 0 0.124"
+      xyz="0.330 0 0.1247"
       rpy="0 0 ${pi}" />
     <parent
       link="base_link" />
@@ -525,6 +537,13 @@ Stephen Brawner (brawner@gmail.com)
 
   <!-- OpenAMRobot 2.0 sensor frames: Gemini 336L, IMU, TF-Luna, MB7060 (#49) -->
   <xacro:include filename="sensors.xacro" />
+
+  <!-- Compute variant of hardware rev23 (data pack issue 2, 14 Dec 2026): A (default) the Orin on the
+       J401 carrier, B (option) the Jetson AGX Thor Developer Kit with the DDR-240B-24 converter on the
+       printed lower panel LWP-01; never both. Any other value fails the expansion. No launch file
+       passes it, so every launch keeps variant A. Links and sources in compute.xacro. -->
+  <xacro:arg name="compute_variant" default="A"/>
+  <xacro:include filename="compute.xacro" />
 
   <xacro:include filename="gazebo_control.xacro" />
 

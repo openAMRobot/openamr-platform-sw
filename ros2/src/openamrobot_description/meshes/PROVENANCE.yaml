@@ -108,9 +108,9 @@ outputs:
     frame: base_link
     material: chassis_cover
     rgba:
-    - 0.352
-    - 0.352
-    - 0.352
+    - 0.788
+    - 0.804
+    - 0.82
     - 1.0
   base_equipment:
     file: meshes/visual/base_equipment.stl

@@ -86,7 +86,8 @@ def generate_launch_description():
         # --- measured static TFs for THIS unit ---
         # lidar, Gate A unit: 0.335 m ahead of the axle, 0.18 m up, mounted ROTATED 180 deg.
         # Kept for now: Alex decision 2026-10-12 moves lidar_link to the URDF only
-        # (xyz 0.330 0 0.124, yaw pi, STEP MMP.00.00.00.000), but this real path starts
+        # (xyz 0.330 0 0.1247 since rev23, 0.124 before; yaw pi, STEP MMP.00.00.00.000),
+        # but this real path starts
         # no robot_state_publisher yet, so removing this transform would leave
         # lidar_link without a publisher. Remove it once the real path loads the URDF.
         _static_tf('base_to_lidar', 'base_link', 'lidar_link',

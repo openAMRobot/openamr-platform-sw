@@ -23,20 +23,22 @@ frames:
 
   imu_link:
     sensor: ICM-42688-P (TDK EV_ICM-42688-P board, P-03 rev20.2 item 26; was the MIKROE-4237 Click)
-    xyz: [0.0544, 0.0, 0.1210]
+    xyz: [0.0544, 0.0, 0.1252]
     rpy: [0.0, 0.0, -1.5707963267948966]   # sensor X -> base -y, Y -> +x, Z -> +z
-    cad_source: ICM-42688-P package centre on electronics bracket MMP.04.00.00.002, 165.043 mm above the base-plate top (54.0 mm), 219.04 mm above the floor; pin 1 front-left, component side up
+    cad_source: ICM-42688-P package centre on electronics bracket MMP.04.00.00.002, 165.043 mm above the base-plate top (54.0 mm), 219.04 mm above the floor; pin 1 front-left, component side up; rev23 bridge deck content 4.2 mm higher (data pack issue 2, cad/frames_changed_rev22_to_rev23.json imu), 223.24 mm above the floor
     status: measured   # axis mapping from the datasheet (Evans) and the CAD package orientation
-    superseded: "(0.0544, 0, 0.133) rpy 0 (16 Oct, 177 mm measured against a displaced base plate); (0.195, 0, -0.044) (12 Oct)"
+    note: the rev23 pack gives the board envelope centre (0.146, -0.074, 0.2029 above the floor); x and y differ from this frame, open for the robot-description owner
+    superseded: "(0.0544, 0, 0.1210) (rev22 deck height, 14 Dec 2026); (0.0544, 0, 0.133) rpy 0 (16 Oct, 177 mm measured against a displaced base plate); (0.195, 0, -0.044) (12 Oct)"
 
   lidar_link:
     sensor: RPLIDAR S3
-    xyz: [0.330, 0.0, 0.124]
+    xyz: [0.330, 0.0, 0.1247]
     rpy: [0.0, 0.0, 3.141592653589793]
-    cad_source: S3_CONTINUE_ASM centre at x 0.321 (lidar_link kept at 0.330 per #49)
+    cad_source: S3_CONTINUE_ASM centre at x 0.321 (lidar_link kept at 0.330 per #49); rev23 S3 0.7 mm higher at the same x and y (data pack issue 2, cad/frames_changed_rev22_to_rev23.json lidar_S3)
     status: decision
-    mount: MMP.07 bracket (top 174.0 mm) + 17.5 mm printed spacer MMP.07.00.00.002, no standoffs
-    note: scan plane 222.05 mm above the floor (174.0 + 17.5 + 30.55; Alex decision 2026-10-16); lidar_link z 0.124 rounds it to 222.0 mm
+    mount: rev23 adapter plate OAMR2-LDR-04 on the flat tongue of bridge ELB-01 rev L; the MMP.07 bracket and 17.5 mm spacer (LDR-01, LDR-02, shims LDR-03) are removed
+    note: scan plane 222.75 mm above the floor (rev22 222.05 mm + 0.7 mm); the offset from the S3 body to the scan plane is kept
+    superseded: "(0.330, 0, 0.124) (MMP.07 bracket + 17.5 mm spacer, scan plane 222.05 mm; Alex decision 2026-10-16)"
 
   us_front_left:
     sensor: MaxBotix MB7060 (-2XX, 3/4 in NPS)

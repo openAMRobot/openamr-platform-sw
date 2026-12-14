@@ -93,15 +93,16 @@ map                                        ← amcl (localization)
      └─ base_footprint                     ← URDF root, on the floor under the drive axle
          └─ base_link                      ← z 0.098, drive-axle midpoint
              ├─ left_wheel_link / right_wheel_link  ← (0, ±0.200, 0), wheel radius 0.098 (loaded; unloaded 0.100)
-             ├─ lidar_link                 ← (0.330, 0, 0.124), yaw π; scan plane 222.05 mm above floor
+             ├─ lidar_link                 ← (0.330, 0, 0.1247), yaw π; scan plane 222.75 mm above floor (rev23)
              ├─ base_camera_link           ← (0.387, 0, 0.046), pitch by base_tilt (Gemini 336L)
              │   ├─ base_camera_color_optical_frame  ← rpy (−π/2, 0, −π/2)
              │   └─ base_camera_depth_optical_frame  ← rpy (−π/2, 0, −π/2)
-             ├─ imu_link                   ← (0.0544, 0, 0.1210), yaw −π/2, ICM-42688-P
+             ├─ imu_link                   ← (0.0544, 0, 0.1252), yaw −π/2, ICM-42688-P (rev23)
              ├─ us_front_left / us_front_right  ← (0.3906, ±0.130, −0.0066), MB7060
              ├─ us_rear_left / us_rear_right    ← (−0.3886, ±0.130, −0.0066), yaw π
              ├─ tof_front                  ← (0.399, 0, −0.0066), pitch 0.174533 (10° down), TF-Luna
              ├─ tof_rear                   ← (−0.399, 0, −0.0066), pitch 0.174533, yaw π
+             ├─ compute_j401_link          ← xacro arg compute_variant A (default); B: compute_thor_link, dcdc_ddr240_link, lower_panel_lwp01_link
              └─ camera_link                ← legacy IMX708, Gate A (0.35, 0, 0.20)
                  └─ camera_optical_frame
 ```
