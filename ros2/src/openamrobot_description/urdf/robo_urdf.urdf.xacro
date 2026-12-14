@@ -16,12 +16,19 @@ Stephen Brawner (brawner@gmail.com)
        in that old origin. They are shifted by z -0.034533 (0.063467 - 0.098) so they
        keep their height above the floor; the meshes themselves are unchanged. -->
   <!-- Visual materials of the 2.0 base meshes; the colours are listed per mesh in
-       meshes/PROVENANCE.yaml (chassis colours taken from the CAD). -->
+       meshes/PROVENANCE.yaml (base_chassis colour taken from the CAD).
+       chassis_cover (cover COV-01 and its two flanges): satin aluminium #C9CDD1, the colour scheme of the
+       Product Owner decision of 14 Dec 2026 (.github decisions.yaml COLOUR-SCHEME; target look, not yet in the
+       rev23 drawings and BOM); was 0.352 grey from the CAD. chassis_steel is unchanged: base_chassis.stl is one
+       mesh of the base plate (keeps its finish), the panels (side panels black, front and rear panels satin
+       aluminium) and the inside brackets and printed mounts (orange), so one material cannot show the scheme;
+       splitting it needs a regeneration from the STEP (tools/cad/base_mesh_map.yaml). Visual only; collision
+       geometry is unchanged. -->
   <material name="chassis_steel">
     <color rgba="0.352 0.352 0.352 1"/>
   </material>
   <material name="chassis_cover">
-    <color rgba="0.352 0.352 0.352 1"/>
+    <color rgba="0.788 0.804 0.82 1"/>
   </material>
   <material name="equipment_dark">
     <color rgba="0.2 0.2 0.22 1"/>

@@ -168,7 +168,9 @@ links:
 # each link listed (visual origin xyz 0, rpy as given in visual_rpy).
 outputs:
   base_chassis: {file: base_chassis.stl, frame: base_link, material: chassis_steel, colour: from_cad}
-  base_covers: {file: base_covers.stl, frame: base_link, material: chassis_cover, colour: from_cad}
+  # base_covers: cover COV-01 and its two flanges, satin aluminium #C9CDD1 (colour scheme, Product Owner decision of 14 Dec 2026,
+  # .github decisions.yaml COLOUR-SCHEME; target look, not yet in the rev23 drawings and BOM). Was from_cad (0.352 grey).
+  base_covers: {file: base_covers.stl, frame: base_link, material: chassis_cover, colour: [0.788, 0.804, 0.820]}
   base_equipment: {file: base_equipment.stl, frame: base_link, material: equipment_dark, colour: [0.20, 0.20, 0.22]}
   hub_motor_wheel: {file: hub_motor_wheel.stl, frame: link, material: hub_motor_dark, colour: [0.12, 0.12, 0.13]}
   caster: {file: caster.stl, frame: link, material: caster_grey, colour: [0.55, 0.56, 0.58]}

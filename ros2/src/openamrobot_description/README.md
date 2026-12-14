@@ -42,7 +42,7 @@ in the STEP are excluded, and the 2.0 components of BOM Issue 7.14 (27 Oct 2026,
 | Mesh | Link | Content |
 |---|---|---|
 | `base_chassis.stl` | `base_link` | base plate, panels, supports, brackets, LiDAR support and spacer, sensor and camera mounts, motor driver mount, STM32 click mount plate |
-| `base_covers.stl` | `base_link` | plastic cover and flanges |
+| `base_covers.stl` | `base_link` | plastic cover and flanges; material `chassis_cover` satin aluminium #C9CDD1 (colour scheme of 14 Dec 2026, target look, not yet in the rev23 drawings and BOM) |
 | `base_equipment.stl` | `base_link` | ZLAC8015D, Jetson Orin NX on J401, NUCLEO-H723ZG (as in the CAD), battery cell-group envelope on the rear deck (314 x 140 x 210 mm, front face 2 mm behind the centre bracket, computed by the converter; provisional, dimensions not released), base E-stop and RESET in the release 001 button holes (placeholders) |
 | `hub_motor_wheel.stl` | `left_wheel_link`, `right_wheel_link` (yaw pi) | ZLLG80ASM250-L-B hub motor wheel, brake side inboard |
 | `caster.stl` | `fl/fr/bl/br_caster_link` | LPA-VSTH 35K castor with its wheel |
