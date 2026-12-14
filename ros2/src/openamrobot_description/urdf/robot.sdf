@@ -537,10 +537,11 @@
       </visual>
     </link>
     <joint name="lidar_joint" type="fixed">
-      <!-- lidar_link at the scan-plane centre, 222.05 mm above the floor, yaw pi
-           (Alex decision 2026-10-12, STEP MMP.00.00.00.000); was
+      <!-- lidar_link at the scan-plane centre, 222.75 mm above the floor (rev23: 0.7 mm higher than
+           222.05 mm, data pack issue 2 of 14 Dec 2026), yaw pi
+           (Alex decision 2026-10-12, STEP MMP.00.00.00.000); was 0.330 0 0.124 (rev22) and
            0.35135 -0.0010250999999999999 0.16830000000000001 0 0 0, superseded by Alex decision 2026-10-12 -->
-      <pose relative_to="base_link">0.330 0 0.124 0 0 3.141592653589793</pose>
+      <pose relative_to="base_link">0.330 0 0.1247 0 0 3.141592653589793</pose>
       <parent>base_link</parent>
       <child>lidar_link</child>
       <axis>
@@ -684,9 +685,10 @@
       <pose relative_to="base_camera_link">0 0 0 -1.5707963267948966 0 -1.5707963267948966</pose>
     </frame>
     <!-- IMU ICM-42688-P package centre on the electronics bracket, yaw -90 deg
-         (sensor X -> base -y); was 0.0544 0 0.133 rpy 0 and 0.195 0 -0.044 -->
+         (sensor X -> base -y); rev23 deck 4.2 mm higher (data pack issue 2 of 14 Dec 2026);
+         was 0.0544 0 0.1210 (rev22), 0.0544 0 0.133 rpy 0 and 0.195 0 -0.044 -->
     <frame name="imu_link" attached_to="base_link">
-      <pose relative_to="base_link">0.0544 0 0.1210 0 0 -1.5707963267948966</pose>
+      <pose relative_to="base_link">0.0544 0 0.1252 0 0 -1.5707963267948966</pose>
     </frame>
     <!-- MB7060 x4 in the panel edge holes -->
     <frame name="us_front_left" attached_to="base_link">

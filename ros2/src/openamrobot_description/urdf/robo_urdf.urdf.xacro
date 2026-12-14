@@ -489,9 +489,14 @@ Stephen Brawner (brawner@gmail.com)
          STEP MMP.00.00.00.000). Superseded by Alex decision 2026-10-12:
          xyz="0.35135 -0.0010251 0.1683" rpy="0 0 0". The lidar visual/collision
          shape is the RPLIDAR S3 cylinder (#49). CAD Rev B places the S3 centre
-         at x 0.321; lidar_link is kept at 0.330 until that is decided. -->
+         at x 0.321; lidar_link is kept at 0.330 until that is decided.
+         Rev23 (data pack issue 2, 14 Dec 2026, cad/frames_changed_rev22_to_rev23.json "lidar_S3"):
+         the S3 sits with its adapter plate LDR-04 on the flat tongue of bridge ELB-01 rev L (support
+         LDR-01, spacer LDR-02 and shims LDR-03 removed), 0.7 mm higher at the same x and y, so z is
+         0.124 + 0.0007 = 0.1247 (scan plane 222.75 mm above the floor); the offset from the S3 body to
+         the scan plane is kept. -->
     <origin
-      xyz="0.330 0 0.124"
+      xyz="0.330 0 0.1247"
       rpy="0 0 ${pi}" />
     <parent
       link="base_link" />
