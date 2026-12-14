@@ -562,7 +562,8 @@ collision_monitor:
       forward:
         points: "[[0.565, 0.34], [0.565, -0.34], [0.30, -0.34], [0.30, 0.34]]"
         linear_min: 0.01
-        linear_max: 0.25
+        # Same upper bound as the catch-all, so no forward speed falls into the shorter shape.
+        linear_max: 1.0
         theta_min: -3.14159
         theta_max: 3.14159
       rotation:

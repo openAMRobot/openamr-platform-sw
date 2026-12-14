@@ -202,6 +202,16 @@ class TestStopZone:
             f'no stop zone applies at the maximum forward speed '
             f'({self.max_forward_speed} m/s): {[z[0] for z in self.stop_zones]}')
 
+    def test_every_forward_speed_selects_the_forward_zone(self):
+        """A forward command above the forward range would fall into the shorter catch-all."""
+        self._require_stop_zone()
+        ranges = {name.split('.')[-1]: rng for name, _, _, rng in self.stop_zones if rng}
+        assert 'forward' in ranges and 'stopped' in ranges, sorted(ranges)
+        assert ranges['forward'][1] >= ranges['stopped'][1], (
+            f"forward ends at {ranges['forward'][1]} m/s but the catch-all reaches "
+            f"{ranges['stopped'][1]} m/s: a faster forward command gets the bare "
+            f'footprint, not the forward zone')
+
     def _applicable_zones(self):
         self._require_stop_zone()
         return [

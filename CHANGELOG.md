@@ -38,6 +38,10 @@ This project follows a simple changelog structure:
   the decision gave the numbers for `min_points`/`source_timeout`/width, not literal rotation/stopped coordinates -
   not yet confirmed by Mohamed or Alex. Behavioural validation with a real `collision_monitor` (motion transitions,
   missing scan data) is #233. Simulation configuration check only, not safety evidence.
+- 14 Dec 2026, from Mohamed's review: `forward.linear_max` 0.25 -> 1.0, the same upper bound as the catch-all.
+  Before, a forward command above 0.25 m/s matched `stopped` (the bare footprint, 0.415 m ahead) instead of
+  `forward` (0.565 m ahead). The smoother caps at 0.20 m/s today, but the zone no longer relies on that.
+  `test_every_forward_speed_selects_the_forward_zone` fails when the bound is put back.
 
 ### Fixed — SIL: flaky clock event test in test_reconcile_141.py (10 Dec 2026, #224)
 
