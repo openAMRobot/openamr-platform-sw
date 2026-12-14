@@ -66,23 +66,18 @@
   </gazebo>
 
   <!-- ── Link-level: base_link ─────────────────────────────────────── -->
+  <!-- Chassis friction mu 0.2 (the value this block already carried), written as <mu1>/<mu2>
+       like the wheels and casters: a raw <surface> here was dropped by the conversion, so the
+       chassis collisions ran at the default mu 1 (issue #218). kp 1e6 / kd 100 of the old block
+       were dropped the same way and are not applied here (see the note at the top). -->
+  <xacro:macro name="chassis_friction">
+    <mu1>0.2</mu1>
+    <mu2>0.2</mu2>
+  </xacro:macro>
   <gazebo reference="base_link">
     <material>Gazebo/White</material>
     <gravity>true</gravity>
-    <surface>
-      <friction>
-        <ode>
-          <mu>0.2</mu>
-          <mu2>0.2</mu2>
-        </ode>
-      </friction>
-      <contact>
-        <ode>
-          <kp>1e6</kp>
-          <kd>100</kd>
-        </ode>
-      </contact>
-    </surface>
+    <xacro:chassis_friction/>
   </gazebo>
 
   <!-- ── Link-level: left_wheel_link ────────────────────────────────────── -->
