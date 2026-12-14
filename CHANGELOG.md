@@ -13,6 +13,13 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
+
+- `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
+  simulated plant. Same change as rc.1 (`4948644`), which was not on main. Calibration of the twin
+  only: the model and the DiffDrive plug-in keep 0.400 m, and it is not a measurement of the real base.
+- `test_sil_config.py`: one new test; `sil-tests` protocol count 228 -> 229.
+
 ### Changed — Nav2: collision_monitor stop zone per D-16, three sub-polygons, min_points 2 (6 Dec 2026, Proposed, #113, #35)
 
 - `FootprintStop` velocity polygon added to `collision_monitor`: sub-polygons `forward`, `rotation`, `stopped`
