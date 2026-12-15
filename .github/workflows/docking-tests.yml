@@ -52,6 +52,7 @@ jobs:
         run: |
           python3 -m pytest -v -p no:cacheprovider --junitxml=docking-tests.xml \
             ros2/src/openamrobot_docking/test/test_docking_launch_remap.py \
+            ros2/src/openamrobot_docking/test/test_dock_trigger_forward_scan_angle.py \
             ros2/src/openamrobot_docking/test/test_docking_action_servers_parse.py \
             ros2/src/openamrobot_docking/test/test_docking_action_servers_preflight.py
 
@@ -68,7 +69,8 @@ jobs:
           # 16 = 8 launch/parser + 6 preflight fail-closed cases + 1 preflight self-test
           # + 1 failed-launch case. The preflight file was in the repo but not in this
           # command, so its cases were never CI-enforced (review P2, 12 Nov).
-          assert tests == 16 and skipped == 0, f'expected 16 cases, none skipped, got {tests}'
+          # 20 = those 16 + 4 forward scan angle cases (LiDAR mount yaw, three launch files).
+          assert tests == 20 and skipped == 0, f'expected 20 cases, none skipped, got {tests}'
           # Ids, not identifier-style names: the preflight cases are parametrised with their
           # human-readable labels ("query fails"), so an underscore probe silently never matches.
           for probe in ('sim_profile_starts', 'real_profile_starts', 'no_profile_defaults_docking_on',
@@ -77,7 +79,8 @@ jobs:
                         'preflight_fails_closed', 'preflight_self_test_passes',
                         'queryable, no servers', 'query fails', 'prose without a count',
                         'foreign stack present', 'empty output', 'hung query',
-                        'failed_launch_is_an_error_not_a_mismatch'):
+                        'failed_launch_is_an_error_not_a_mismatch',
+                        'lidar_mount_yaw_is_read', 'forward_scan_angle_matches'):
               assert any(probe in n for n in names), f'{probe} case missing'
           EOF
 
