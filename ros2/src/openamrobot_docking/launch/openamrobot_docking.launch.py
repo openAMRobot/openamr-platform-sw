@@ -204,7 +204,9 @@ def generate_launch_description():
             executable='dock_trigger.py',
             name='dock_trigger',
             output='screen',
-            parameters=[trigger_params, {'use_sim_time': use_sim_time}],
+            # The LiDAR is mounted with yaw pi (lidar_joint), so scan angle 0 points backward.
+            parameters=[trigger_params, {'use_sim_time': use_sim_time,
+                                         'obstacle_scan_forward_angle': 3.14159}],
             condition=IfCondition(launch_trigger),
         ),
 

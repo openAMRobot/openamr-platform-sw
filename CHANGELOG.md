@@ -13,6 +13,15 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed: docking lidar stop looked backward in simulation (15 Dec 2026)
+
+- `openamrobot_docking.launch.py`: `dock_trigger` gets `obstacle_scan_forward_angle` 3.14159, as the
+  two real launch files already do. The LiDAR is mounted with yaw pi, so with the default 0 the
+  forward cone read the masked rear sector: the lidar stop never fired and the final approach
+  timed out at the dock.
+- `test_dock_trigger_forward_scan_angle.py`: the angle of every launch file that starts
+  `dock_trigger` must match the `lidar_joint` yaw; `docking-tests` count 16 -> 20.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
