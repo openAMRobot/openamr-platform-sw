@@ -1,9 +1,12 @@
 # Vendored: openamr-platform-fw tools/can_sil
 
 - Source: https://github.com/openAMRobot/openamr-platform-fw, directory `tools/can_sil`.
-- Pinned commit: `ad4b0237e1822cbe4fc245d55d2fd68fb6e5209d` (head of draft PR #53, branch
-  `night-shift/fw2-can-sil-fix-2026-11-14`, fetched 14 Nov 2026). The PR is a draft proposal
-  and is not merged. When it merges or changes, re-vendor at the new SHA.
+- Pinned commit: `b2e0603bceae19053732f2e4934e979b276d02d5`, the openamr-platform-fw fix (PR #101) for
+  openamr-upperbody-sw #177 (F03 invalidates the CTL-017 position until homing), on top of
+  `ad4b0237e1822cbe4fc245d55d2fd68fb6e5209d`, the head of draft PR #53 (branch
+  `night-shift/fw2-can-sil-fix-2026-11-14`, fetched 14 Nov 2026). Only `ctl017_emulator.py` and
+  `tests/test_ctl017.py` differ from ad4b023. #53 is a draft proposal and is not merged. When it
+  merges or changes, re-vendor at the new SHA.
 - Licence: MIT, copyright OpenAMRobot (Botshare LTD). `LICENSE` here is the licence file of
   that repository at the same commit.
 - Files, byte for byte (`SHA256SUMS`, checked by `test/test_vendor_integrity.py`):

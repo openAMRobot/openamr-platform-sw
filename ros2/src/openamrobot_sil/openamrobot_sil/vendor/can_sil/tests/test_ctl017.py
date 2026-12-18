@@ -259,6 +259,53 @@ def test_stall_raises_f03(make_node, core):
     assert c.F03 in core.emcy
 
 
+
+def _f03_needs_homing(node, core):
+    """After F03 and a clear: no valid position, no automatic rehome, a move refused until START_HOMING."""
+    assert core.status["flags"] & c.F_RECOVERY
+    assert not core.status["flags"] & c.F_POSITION_VALID
+    core.pump(0.5)  # standstill first: CLEAR_FAULT while the count still changes is R_BUSY
+    core.send_cmd(c.OP_CLEAR_FAULT)
+    assert core.until(lambda s: s["state"] == c.UNHOMED and not s["flags"] & c.F_FAULT, 1.0)
+    assert not core.status["flags"] & c.F_POSITION_VALID
+    assert core.status["pos"] == 0xFFFF
+    pos = node.true_mm
+    core.pump(0.5)
+    assert core.status["state"] == c.UNHOMED  # no automatic homing after the clear
+    assert node.true_mm == pos
+    core.send_cmd(c.OP_MOVE_TO_STOP, 0)
+    core.pump(0.3)
+    assert core.status["result"] == c.R_RECOVERY
+    assert not node.drive_on and node.true_mm == pos
+    core.send_cmd(c.OP_START_HOMING)  # the controlled re-reference
+    assert core.until(lambda s: s["state"] == c.IDLE, 25.0)
+    assert core.status["flags"] & c.F_POSITION_VALID
+    core.send_cmd(c.OP_MOVE_TO_STOP, 1)
+    core.pump(0.2)
+    assert core.status["result"] == c.R_OK
+
+
+def test_stall_invalidates_position_until_homing(make_node, core):
+    node = make_node(start=c.STOP_POS_MM[0])
+    core.pump(0.2)
+    node.inject_stall()
+    core.send_cmd(c.OP_MOVE_TO_STOP, 1)
+    assert core.until(lambda s: s["state"] == c.FAULT, 3.0)
+    assert c.F03 in core.emcy
+    node.inject_stall(False)  # the cause is gone; the lost travel is not
+    _f03_needs_homing(node, core)
+
+
+def test_overcurrent_f03_invalidates_position_until_homing(make_node, core):
+    node = homed_node(make_node, core)
+    core.send_cmd(c.OP_MOVE_TO_STOP, 2)
+    core.pump(0.5)  # past the inrush window
+    node.inject_current(10 * node.param(c.P_OC_MA))
+    assert core.until(lambda s: s["state"] == c.FAULT, 2.0)
+    assert c.F03 in core.emcy
+    node.inject_current(0)
+    _f03_needs_homing(node, core)
+
 def test_hall_slip_detected_at_sensor_f02(make_node, core):
     node = homed_node(make_node, core)
     node.inject_hall_slip(-6.0)  # count is 6 mm short of the true position

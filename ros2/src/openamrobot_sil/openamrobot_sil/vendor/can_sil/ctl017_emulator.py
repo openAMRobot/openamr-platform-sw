@@ -61,7 +61,14 @@ AUX_F09, AUX_LIGHT_ON, AUX_GETAC = 1, 2, 4
 R_NONE = 0xFF
 # fault ids (bit n-1 in the mask)
 F01, F02, F03, F04, F05, F06, F07, F08, F09 = range(1, 10)
-INVALIDATES_POSITION = (1 << (F01 - 1)) | (1 << (F02 - 1)) | (1 << (F05 - 1)) | (1 << (F09 - 1))
+# Faults after which the Hall count is no longer a position: position not valid and not homed until
+# START_HOMING re-references it. F03 is here because a stall (no Hall pulses while driving) means the
+# lift may have moved uncounted. F03 also covers over-current; the host sees one fault number for both
+# and cannot tell them apart, so both invalidate (the conservative choice). Firmware-owner direction,
+# 13 Dec 2026 (openamr-upperbody-sw #156, #177): no valid position, no automatic resume or rehome, a
+# deliberate clear and a controlled re-reference before the next position command. TODO(Evans).
+INVALIDATES_POSITION = ((1 << (F01 - 1)) | (1 << (F02 - 1)) | (1 << (F03 - 1)) | (1 << (F05 - 1))
+                        | (1 << (F09 - 1)))
 
 # Plant (simulation values, not hardware facts)
 FULL_SPEED_MM_S = 18.0      # P-03 item 16 no-load lift speed, TODO(Evans) loaded
