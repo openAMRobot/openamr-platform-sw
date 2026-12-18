@@ -357,7 +357,9 @@ global_costmap:
           clearing: True
           marking: True
           data_type: "LaserScan"
-          raytrace_max_range: 3.0
+          # Not above obstacle_max_range (#251): cells between the two ranges are cleared by rays but never
+          # marked again, so a wall 2.5 to 3.0 m away was erased and the planner routed through it.
+          raytrace_max_range: 2.5
           raytrace_min_range: 0.10
           obstacle_max_range: 2.5
           obstacle_min_range: 0.0

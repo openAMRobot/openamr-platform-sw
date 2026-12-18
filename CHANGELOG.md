@@ -13,6 +13,16 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed: no path through an obstacle that is still there (18 Dec 2026, #251)
+
+- `navigate_to_pose.xml`, `navigate_through_poses.xml`: recovery no longer clears the global costmap. The
+  clear around the robot also removed obstacles in the lidar's masked sector, and the next plan went
+  through them (bench 15 Dec, C4). The local clear, Spin and Wait stay.
+- `nav2_params.yaml`, global costmap: `raytrace_max_range` 3.0 -> 2.5 m, equal to `obstacle_max_range`.
+  Cells between the two ranges were cleared by rays and never marked again.
+- New `test_global_costmap_keeps_seen_obstacles.py` (2 tests), added to `nav-status-tests`.
+- Not changed: the local costmap (same 3.0 / 2.5 pair), stage 1 of `navigate_to_station.xml`.
+
 ### Fixed: a planner failure stops the base before recovery (18 Dec 2026, #251)
 
 - `navigate_to_pose.xml`, `navigate_through_poses.xml`: the planner no longer has its own wait and costmap

@@ -78,17 +78,16 @@ def test_neither_file_contains_a_clear_entire_costmap_node():
 
 
 def test_every_clear_is_bounded_with_the_expected_reset_distance():
+    # No global clear in these trees since #251 (test_global_costmap_keeps_seen_obstacles.py).
     expected = {
-        'global_costmap/clear_around_global_costmap': '3.0',
         'local_costmap/clear_around_local_costmap': '1.5',
     }
     for filename in _FILES:
         tree = _tree(filename)
         clears = tree.getroot().findall('.//ClearCostmapAroundRobot')
-        assert len(clears) == 3, (
-            f'{filename} has {len(clears)} ClearCostmapAroundRobot nodes, expected 3 '
-            '(local context clear + global/local subtree clear; the planner has no '
-            'inline clear since #251)')
+        assert len(clears) == 2, (
+            f'{filename} has {len(clears)} ClearCostmapAroundRobot nodes, expected 2 '
+            '(local context clear + local subtree clear; no global clear since #251)')
         for clear in clears:
             service_name = clear.get('service_name')
             assert service_name in expected, (
