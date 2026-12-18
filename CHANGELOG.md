@@ -13,6 +13,17 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed: a planner failure stops the base before recovery (18 Dec 2026, #251)
+
+- `navigate_to_pose.xml`, `navigate_through_poses.xml`: the planner no longer has its own wait and costmap
+  clear. A planner failure now fails the pipeline at once, which halts `FollowPath`. Before, the base kept
+  driving for the 2 s wait on the path the planner had just rejected (bench 15 Dec, C4).
+- Recovery itself is unchanged: clears, Spin and Wait still run from the outer recovery, after the halt.
+  Each planner failure now uses one of the six recovery attempts, so a blocked goal fails sooner.
+- New `test_behavior_trees_planner_failure_halts_path.py` (3 tests), added to `nav-status-tests`.
+- Not in this change: paths through an obstacle after a costmap clear (same issue, next PR), and stage 1 of
+  `navigate_to_station.xml`.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
