@@ -333,6 +333,9 @@ global_costmap:
   global_costmap:
     ros__parameters:
       update_frequency: 5.0
+      # 60 s default -> 600 s: on the real robot the map pose exists only after the operator sets it.
+      # With 60 s Nav2 aborted its start at every stack start on the bench (15, 17 and 18 Dec 2026).
+      initial_transform_timeout: 600.0
       publish_frequency: 2.0
       global_frame: map
       robot_base_frame: base_link
