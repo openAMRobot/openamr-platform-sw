@@ -13,6 +13,15 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed: the S3 no longer sees the left column as an obstacle (19 Dec 2026, #252)
+
+- `scan_body_filter_real.yaml`: left close sector -108..-73 -> -108..-45 deg. The left column sits at
+  -50.6 to -45 deg, 0.28 to 0.32 m, outside both masks: about 25 points per scan stayed in
+  `/scan_filtered`, inside the footprint, and `collision_monitor` held the base at zero (bench 17 Dec).
+- Only returns closer than 0.40 m are removed there. `min_points` and the full mask are unchanged.
+- The file header now carries the S3 measurement of 17 Dec.
+- New `test_scan_body_filter_real_config.py` (3 tests), added to `nav-status-tests`.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
