@@ -62,7 +62,10 @@ bt_navigator:
     robot_base_frame: base_link
     odom_topic: /odom
     bt_loop_duration: 10
-    default_server_timeout: 20
+    # 20 -> 200 ms (#254): how long a tree node waits for a server to accept a goal. Release 1 Pi,
+    # 18 Dec 2026: 6 of 720 answers took over 20 ms, the longest 42.5 ms; one more was late at 100 ms
+    # while a full bag recording ran. A late answer failed the goal.
+    default_server_timeout: 200
     # 1000 -> 30000 ms (Alex, 17 Nov 2026; platform-sw #165, OpenRAL review audits #88): how long each BT action node
     # waits for its server when a tree is loaded. OpenRAL measured that 1000 ms aborts Nav2 on a loaded machine;
     # hosted CI runners run Gazebo at a real-time factor of 0.13 to 0.25.
