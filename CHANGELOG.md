@@ -13,6 +13,14 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed: Nav2 start no longer aborts while the operator sets the pose (19 Dec 2026)
+
+- `nav2_params.yaml`: global costmap `initial_transform_timeout` 60 (default) -> 600 s. On the real robot
+  the map pose exists only after the operator sets it. With 60 s the navigation start aborted at every
+  stack start on the bench (15, 17 and 18 Dec) and needed a manual reset.
+- The local costmap keeps 60 s: missing odometry is a fault and still fails the start.
+- `test_nav2_startup_timeouts.py`: two new tests.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
