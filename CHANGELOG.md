@@ -13,6 +13,16 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Fixed: goals no longer fail on a late goal acknowledgement (19 Dec 2026, #254)
+
+- `nav2_params.yaml`: `bt_navigator` `default_server_timeout` 20 -> 200 ms. On the Release 1 Pi 6 of 720
+  planner answers took longer than 20 ms (longest 42.5 ms), and each late answer failed the goal
+  (bench 15, 17 and 18 Dec).
+- 100 ms let goals finish on the bench but one answer was still late while a full bag recording ran.
+  200 ms is not measured under that load.
+- `test_nav2_startup_timeouts.py`: two new tests.
+- Not in this change: a goal whose acknowledgement is missed is still not cancelled (#254, second part).
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
