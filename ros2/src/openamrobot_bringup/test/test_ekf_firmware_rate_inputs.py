@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""The EKF runs on inputs at the firmware rate (PB-NAV-06).
+"""
+The EKF runs on inputs at the firmware rate (PB-NAV-06).
 
 Starts robot_localization's ekf_node with config/ekf.yaml and replays wheel odometry and the IMU
 at 50 Hz, the rate the Release 1 Teensy publishes (measured on the bench, 18 Dec 2026). No robot,
@@ -11,16 +12,15 @@ import signal
 import subprocess
 import time
 
+from geometry_msgs.msg import TransformStamped
+from nav_msgs.msg import Odometry
 import pytest
+import rclpy
+from sensor_msgs.msg import Imu
+from tf2_msgs.msg import TFMessage
+from tf2_ros import StaticTransformBroadcaster
 
-rclpy = pytest.importorskip('rclpy')
 pytest.importorskip('robot_localization')
-
-from geometry_msgs.msg import TransformStamped  # noqa: E402
-from nav_msgs.msg import Odometry  # noqa: E402
-from sensor_msgs.msg import Imu  # noqa: E402
-from tf2_msgs.msg import TFMessage  # noqa: E402
-from tf2_ros import StaticTransformBroadcaster  # noqa: E402
 
 EKF_YAML = os.path.join(os.path.dirname(__file__), '..', 'config', 'ekf.yaml')
 FIRMWARE_HZ = 50.0
@@ -33,8 +33,8 @@ class Replay:
 
     def __init__(self, odom_hz, imu_hz):
         self.ekf = subprocess.Popen(
-            ['ros2', 'run', 'robot_localization', 'ekf_node', '--ros-args', '--params-file', EKF_YAML,
-             '-r', '__node:=ekf_filter_node'],
+            ['ros2', 'run', 'robot_localization', 'ekf_node', '--ros-args',
+             '--params-file', EKF_YAML, '-r', '__node:=ekf_filter_node'],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.node = rclpy.create_node('ekf_rate_replay')
         self.static = StaticTransformBroadcaster(self.node)
@@ -76,7 +76,8 @@ class Replay:
         self.imu_pub.publish(m)
 
     def _on_out(self, m):
-        self.out.append((time.monotonic() - self.start, m.twist.twist.linear.x, m.twist.twist.angular.z))
+        twist = m.twist.twist
+        self.out.append((time.monotonic() - self.start, twist.linear.x, twist.angular.z))
 
     def _on_tf(self, m):
         self.tf += sum(1 for t in m.transforms
@@ -122,8 +123,10 @@ def test_the_ekf_publishes_at_its_configured_rate(firmware_rate_run):
 
 def test_the_ekf_follows_the_wheel_speed_and_the_yaw_rate(firmware_rate_run):
     late = _driving(firmware_rate_run)
-    assert all(math.isclose(o[1], VX, abs_tol=0.02) for o in late), 'linear speed is off by more than 0.02 m/s'
-    assert all(math.isclose(o[2], WZ, abs_tol=0.03) for o in late), 'yaw rate is off by more than 0.03 rad/s'
+    assert all(math.isclose(o[1], VX, abs_tol=0.02) for o in late), \
+        'linear speed is off by more than 0.02 m/s'
+    assert all(math.isclose(o[2], WZ, abs_tol=0.03) for o in late), \
+        'yaw rate is off by more than 0.03 rad/s'
 
 
 def test_the_ekf_sees_a_stop_within_its_sensor_timeout(firmware_rate_run):
