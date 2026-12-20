@@ -38,7 +38,8 @@ jobs:
       - name: Install build and test tools
         run: |
           apt-get update
-          apt-get install -y git python3-colcon-common-extensions python3-pytest
+          apt-get install -y git python3-colcon-common-extensions python3-pytest \
+            ros-jazzy-robot-localization
 
       # Same commands as the pinned install path in the drivers README.
       - name: Build sllidar_ros2 at the pinned commit
@@ -116,6 +117,21 @@ jobs:
           # +7 for D-10: 2 in test_real_bringup_launch.py, 3 in test_ekf_imu_topic.py,
           # 2 in test_bringup_composed_launch.py. 27 + 7 = 34.
           assert tests == 34 and skipped == 0, 'expected 34 launch tests, none skipped'
+          EOF
+
+      # PB-NAV-06: the real ekf_node on replayed odometry and IMU at the firmware rate.
+      # Its own step and report, so the count check above stays as it is.
+      - name: Run the EKF firmware-rate test
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          python3 -m pytest -v -p no:cacheprovider --junitxml=ekf-rate-tests.xml \
+            ros2/src/openamrobot_bringup/test/test_ekf_firmware_rate_inputs.py
+          python3 - <<'EOF'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('ekf-rate-tests.xml').getroot()
+          suite = root if root.tag == 'testsuite' else root.find('testsuite')
+          assert int(suite.get('tests')) == 3 and int(suite.get('skipped')) == 0, 'expected 3 tests, none skipped'
           EOF
 
   # Existing ament lint results for the same two packages, reported in their
