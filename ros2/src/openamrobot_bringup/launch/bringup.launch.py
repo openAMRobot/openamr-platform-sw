@@ -217,11 +217,19 @@ def launch_setup(context, *args, **kwargs):
     enabled_producers = (
         'navigate_to_pose,navigate_through_poses,dock_robot,undock_robot' if _truthy(use_docking)
         else 'navigate_to_pose,navigate_through_poses')
+    status_profile_file = os.path.join(
+        nav2, 'config',
+        'navigation_status_profile.yaml' if is_sim
+        else 'navigation_status_profile_real.yaml')
     actions.append(IncludeLaunchDescription(
         src(nav2, 'navigation_launch.py'),
         # navigation_launch no longer runs a scan filter (it's owned by the data source above) —
         # it only consumes /scan_filtered. Exactly one /scan_filtered publisher per profile.
-        launch_arguments={'use_sim_time': sim, 'enabled_producers': enabled_producers}.items()))
+        launch_arguments={
+            'use_sim_time': sim,
+            'enabled_producers': enabled_producers,
+            'status_profile_file': status_profile_file,
+        }.items()))
     actions.append(IncludeLaunchDescription(
         src(nav2, 'map_saver_launch.py'),
         launch_arguments={'use_sim_time': sim}.items()))

@@ -39,6 +39,7 @@ def generate_launch_description():
     container_name = LaunchConfiguration('container_name')
     container_name_full = (namespace, '/', container_name)
     use_respawn = LaunchConfiguration('use_respawn')
+    status_profile_file = LaunchConfiguration('status_profile_file')
     log_level = LaunchConfiguration('log_level')
     enabled_producers = LaunchConfiguration('enabled_producers')
 
@@ -140,6 +141,12 @@ def generate_launch_description():
         'use_respawn',
         default_value='False',
         description='Whether to respawn if a node crashes. Applied when composition is disabled.',
+    )
+
+    declare_status_profile_file_cmd = DeclareLaunchArgument(
+        'status_profile_file',
+        default_value=os.path.join(bringup_dir, 'config', 'navigation_status_profile.yaml'),
+        description='Full path to the navigation_status_node profile YAML',
     )
 
     declare_log_level_cmd = DeclareLaunchArgument(
@@ -316,7 +323,7 @@ def generate_launch_description():
         output='screen',
         respawn=use_respawn,
         respawn_delay=2.0,
-        parameters=[{'use_sim_time': use_sim_time}],
+        parameters=[{'use_sim_time': use_sim_time, 'profile_path': status_profile_file}],
         arguments=['--ros-args', '--log-level', log_level],
     )
 
@@ -536,6 +543,7 @@ def generate_launch_description():
     ld.add_action(declare_use_composition_cmd)
     ld.add_action(declare_container_name_cmd)
     ld.add_action(declare_use_respawn_cmd)
+    ld.add_action(declare_status_profile_file_cmd)
     ld.add_action(declare_log_level_cmd)
     ld.add_action(declare_enabled_producers_cmd)
     # Add the actions to launch all of the navigation nodes
