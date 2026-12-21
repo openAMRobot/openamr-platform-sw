@@ -465,4 +465,4 @@ from `scripts/sil_renode_firmware.sh`), `renode_work_dir`, `capture_file`.
 | S9 | Digital twin phase 0 conflict register, audits branch `audit/2026-09-28`, `digital-twin/phase0/conflict_register.md` (items M10, M11) |
 | S10 | E-01 Safety and Power Distribution Baseline rev1.8: 8S LiFePO4 pack, 25.6 V nominal bus, 84 Ah |
 | S12 | Renode 1.16.1 portable release, `scripts/complex/socketcan_bridge` (SocketCAN bridge example) and `platforms/cpus/stm32h743.repl` of that release |
-| S11 | Vendored emulators: openamr-platform-fw `tools/can_sil` at b2e0603bceae19053732f2e4934e979b276d02d5 (the #177 fix on top of ad4b0237e1822cbe4fc245d55d2fd68fb6e5209d, the head of draft PR #53). PR #54 holds the ad4b023 files |
+| S11 | Vendored emulators: openamr-platform-fw `tools/can_sil` at 1f02496e419a85691f73318fbdde1f157290149c (the #177 fix on top of ad4b0237e1822cbe4fc245d55d2fd68fb6e5209d, the head of draft PR #53). PR #54 holds the ad4b023 files |
