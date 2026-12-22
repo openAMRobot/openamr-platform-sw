@@ -7,7 +7,7 @@ import os
 import sys
 
 VENDOR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor', 'can_sil')
-PINNED_SHA = 'ad4b0237e1822cbe4fc245d55d2fd68fb6e5209d'
+PINNED_SHA = '9590478617a2ed022ea56e4a23d301d45086c13c'
 
 if VENDOR_DIR not in sys.path:
     sys.path.insert(0, VENDOR_DIR)
