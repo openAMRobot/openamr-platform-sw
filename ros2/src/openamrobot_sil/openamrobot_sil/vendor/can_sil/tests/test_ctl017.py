@@ -291,6 +291,14 @@ def _recovery_set(core):
     assert s["pos"] == 0xFFFF
 
 
+def _recovery_set_while(core, state):
+    s = core.status
+    assert s["state"] == state
+    assert s["flags"] & c.F_RECOVERY
+    assert not s["flags"] & c.F_POSITION_VALID
+    assert s["pos"] == 0xFFFF
+
+
 def _clear_after_f03(node, core):
     """After F03 and a clear: no valid position, no automatic resume or rehome, a move refused."""
     assert core.status["flags"] & c.F_RECOVERY
@@ -340,12 +348,20 @@ F03_CAUSES = pytest.mark.parametrize("cause", [_stall_f03, _overcurrent_f03],
                                      ids=["stall", "overcurrent"])
 
 
-def _at_middle_mark(node, core):
-    """The uncounted travel left the lift at the middle stop sensor."""
+def _place(node, core, mm, sensors):
+    """The uncounted travel left the lift at mm (the plant moved, the count did not)."""
     with node.lock:
-        node.true_mm = c.SENSOR_POS_MM[1]
+        node.true_mm = mm
     core.pump(0.3)
-    assert node.sensor_bits() == 0b010
+    assert node.sensor_bits() == sensors
+
+
+def _at_middle_mark(node, core):
+    _place(node, core, c.SENSOR_POS_MM[1], 0b010)
+
+
+def _at_lowest_mark(node, core):
+    _place(node, core, c.SENSOR_POS_MM[0] + 0.94, 0b001)  # 5.94 mm, inside the lowest mark
 
 
 @F03_CAUSES
@@ -394,6 +410,87 @@ def test_f03_node_reset_keeps_recovery(make_node, core, cause):
     _recovery_set(core)
     _move_refused(node, core)
     _home_then_move(node, core)
+
+
+@F03_CAUSES
+def test_f03_home_at_lowest_mark_without_motor_power_keeps_recovery(make_node, core, cause):
+    node = cause(make_node, core)
+    _at_lowest_mark(node, core)
+    _clear_after_f03(node, core)
+    node.set_motor_power(False)
+    core.pump(0.2)
+    core.send_cmd(c.OP_START_HOMING)
+    seq = core.seq
+    assert core.until(lambda s: s["last_seq"] == seq, 1.0)
+    assert core.status["result"] == c.R_NO_MOTOR_POWER  # the lowest mark is not a home
+    core.pump(0.3)
+    _recovery_set(core)
+    node.set_motor_power(True)
+    core.pump(0.3)
+    _move_refused(node, core)
+    _home_then_move(node, core)  # from the lowest mark the run sees the cut-off at once
+
+
+def test_stop_during_homing_keeps_position_invalid(make_node, core):
+    node = _stall_f03(make_node, core)
+    _place(node, core, c.SENSOR_POS_MM[1] + 20.0, 0)  # above the middle mark
+    _clear_after_f03(node, core)
+    core.send_cmd(c.OP_START_HOMING)
+    assert core.until(lambda s: s["state"] == c.HOMING, 1.0)
+    edge = c.SENSOR_POS_MM[1] - c.SENSOR_WINDOW_MM
+    assert core.until(lambda s: node.true_mm < edge - 1.0, 10.0)  # past the middle edge
+    _recovery_set_while(core, c.HOMING)
+    core.send_cmd(c.OP_STOP)
+    assert core.until(lambda s: s["state"] == c.UNHOMED, 2.0)
+    core.pump(0.5)
+    _recovery_set(core)  # the run did not finish: no home
+    _move_refused(node, core)
+    _home_then_move(node, core)
+
+
+@F03_CAUSES
+def test_f03_reset_before_clear_needs_clear_and_home(make_node, core, cause):
+    node = cause(make_node, core)
+    core.pump(0.5)
+    core.cmd = None
+    core.bus.send(can.Message(arbitration_id=0, data=[0x81, c.NODE_ID], is_extended_id=False))
+    core.pump(0.3)
+    nmt_start(core.bus)
+    assert core.until(lambda s: s["state"] != c.INIT, 1.0)
+    assert core.status["state"] == c.FAULT  # the reset did not clear the fault
+    assert core.status["flags"] & c.F_FAULT and core.status["flags"] & c.F_RECOVERY
+    core.send_cmd(c.OP_START_HOMING)
+    seq = core.seq
+    assert core.until(lambda s: s["last_seq"] == seq, 1.0)
+    assert core.status["result"] == c.R_FAULT
+    _move_refused(node, core, c.R_FAULT)
+    _clear_after_f03(node, core)
+    _home_then_move(node, core)
+
+
+def test_homing_completes_only_at_the_cut_off(make_node, core):
+    node = make_node(start=c.SENSOR_POS_MM[0] + 25.0)
+    core.pump(0.2)
+    core.send_cmd(c.OP_START_HOMING)
+    assert core.until(lambda s: s["state"] == c.HOMING, 1.0)
+    assert core.until(lambda s: node.true_mm < c.SENSOR_POS_MM[0] - c.SENSOR_WINDOW_MM - 0.5, 10.0)
+    _recovery_set_while(core, c.HOMING)  # past the lowest mark and still homing
+    assert core.until(lambda s: s["state"] == c.IDLE and s["stop"] == 0, 10.0)
+    assert core.status["flags"] & c.F_POSITION_VALID
+    assert abs(node.counted - c.STOP_POS_MM[0]) < c.MM_PER_HALL * 2
+    assert abs(node.true_mm - c.SENSOR_POS_MM[0]) <= c.SENSOR_WINDOW_MM + c.MM_PER_HALL
+
+
+def test_stall_while_homing_is_f03_not_a_home(make_node, core):
+    node = make_node(start=c.SENSOR_POS_MM[1] + 20.0)
+    core.pump(0.2)
+    core.send_cmd(c.OP_START_HOMING)
+    assert core.until(lambda s: s["state"] == c.HOMING, 1.0)
+    node.inject_stall()  # Hall edges stop but the motor still draws current
+    assert core.until(lambda s: s["state"] == c.FAULT, 3.0)
+    assert c.F03 in core.emcy
+    assert core.status["flags"] & c.F_RECOVERY
+    assert not core.status["flags"] & c.F_POSITION_VALID
 
 
 def test_power_up_at_a_sensor_without_a_lost_position_is_still_valid(make_node, core):

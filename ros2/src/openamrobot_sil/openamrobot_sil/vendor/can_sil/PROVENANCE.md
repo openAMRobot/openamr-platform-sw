@@ -1,7 +1,7 @@
 # Vendored: openamr-platform-fw tools/can_sil
 
 - Source: https://github.com/openAMRobot/openamr-platform-fw, directory `tools/can_sil`.
-- Pinned commit: `1f02496e419a85691f73318fbdde1f157290149c`, the openamr-platform-fw fix (PR #101) for
+- Pinned commit: `9590478617a2ed022ea56e4a23d301d45086c13c`, the openamr-platform-fw fix (PR #101) for
   openamr-upperbody-sw #177 (F03 invalidates the CTL-017 position until homing), on top of
   `ad4b0237e1822cbe4fc245d55d2fd68fb6e5209d`, the head of draft PR #53 (branch
   `night-shift/fw2-can-sil-fix-2026-11-14`, fetched 14 Nov 2026). Only `ctl017_emulator.py` and

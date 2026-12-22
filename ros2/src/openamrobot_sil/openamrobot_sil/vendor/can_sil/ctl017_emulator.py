@@ -70,15 +70,23 @@ F01, F02, F03, F04, F05, F06, F07, F08, F09 = range(1, 10)
 INVALIDATES_POSITION = ((1 << (F01 - 1)) | (1 << (F02 - 1)) | (1 << (F03 - 1)) | (1 << (F05 - 1))
                         | (1 << (F09 - 1)))
 # Recovery latch: once the position is lost (a fault above, or the Hall supply lost), recovery stays
-# set until a START_HOMING run re-references the lift. The latch is not volatile in the model: a node
-# reset (NMT 0x81) or a power cycle leaves it set, so powering up at a stop sensor does not make the
-# position valid, and START_HOMING away from the lowest sensor drives down to the sensor edge
-# instead of referencing at the sensor it stands on. A model mark is not a physical home (the
-# column's internal cut-off has no switch pin). TODO(Evans): where the real node retains this latch.
+# set until a START_HOMING run completes. The latch and the faults above that are not cleared yet are
+# not volatile in the model: a node reset (NMT 0x81) or a power cycle leaves them set, so the node
+# comes back in FAULT until CLEAR_FAULT, and powering up at a stop sensor does not make the position
+# valid. TODO(Evans): where the real node retains them.
+#
+# Homing (firmware-owner direction, 21 Dec 2026, platform-fw #101): a stop sensor is a model mark, not
+# a physical home; the Hexalift's internal end cut-off at the bottom has no switch pin. START_HOMING is
+# always a powered run down to that cut-off: the position is not valid from the start of the run, and
+# homing completes only when the run sees the Hall edges stop and the motor current drop within the
+# homing timeout, also when the run starts at the lowest mark. A STOP, a power loss or a fault before
+# that leaves the lift unhomed. Hall edges stopping while current still flows is a stall (F03).
+CUTOFF_CURRENT_MA = 100  # motor current below this counts as cut off, TODO(Evans) measure
 
 # Plant (simulation values, not hardware facts)
 FULL_SPEED_MM_S = 18.0      # P-03 item 16 no-load lift speed, TODO(Evans) loaded
 TRAVEL_MM = 360.0           # test value: 5 mm + 350 mm span + 5 mm, TODO(Evans) real stroke
+BOTTOM_MM = 0.0             # the internal end cut-off at the bottom: the homing reference
 SENSOR_POS_MM = [5.0, 180.0, 355.0]  # TODO(Evans): physical sensor positions, calibrate
 SENSOR_WINDOW_MM = 1.0      # TODO(Evans): IME12 switching window as mounted
 MM_PER_HALL = 0.2092        # TODO(Evans): confirm for the ordered column model
@@ -158,6 +166,7 @@ class Ctl017Emulator(CanopenNode):
         self.spare_in = [False, False, False]
         self.extra_current_ma = 0
         self.recovery_required = False  # kept by _reinit: see the recovery latch above
+        self.retained_faults = 0        # INVALIDATES_POSITION faults not cleared yet, kept by _reinit
         self.emcy_log = []          # fault numbers, in the order they were raised
         self.emcy_resets = 0
         self._operational_at_start = operational
@@ -173,7 +182,7 @@ class Ctl017Emulator(CanopenNode):
         self.ref_pos_mm = 0.0
         self.homed = False
         self.position_valid = False
-        self.faults = 0
+        self.faults = self.retained_faults  # a reset does not clear a position-loss fault
         self.new_faults = 0
         self.last_faults = 0
         self.any_cmd = False
@@ -304,7 +313,7 @@ class Ctl017Emulator(CanopenNode):
     def power_cycle(self, start_pos_mm=None):
         """Node power loss: everything volatile returns to its default, the lift is unhomed.
 
-        The recovery latch is not volatile and stays as it was."""
+        The recovery latch and the position-loss faults not cleared yet are not volatile."""
         with self.lock:
             if start_pos_mm is not None:
                 self.true_mm = start_pos_mm
@@ -446,6 +455,7 @@ class Ctl017Emulator(CanopenNode):
             self.position_valid = False
             self.homed = False
             self.recovery_required = True
+            self.retained_faults |= bit
         self._drive_stop()
         self._discard_target()
         self.state = FAULT
@@ -539,6 +549,7 @@ class Ctl017Emulator(CanopenNode):
         if not self.hall_supply:
             keep |= 1 << (F05 - 1)
         self.faults &= keep
+        self.retained_faults &= self.faults
         self.state = self._rest_state()
         return R_CLEAR_UNMET if self.faults else R_OK
 
@@ -550,34 +561,36 @@ class Ctl017Emulator(CanopenNode):
         n = self._sensor_count()
         if self.both_limits() or not self.hall_supply or n > 1:
             return R_HOMING_UNMET
-        k = [i for i in range(3) if self.sensor_bits() & (1 << i)][0] if n == 1 else -1
-        # At the lowest sensor, or without the continue run, START_HOMING references at the sensor
-        # and does not drive. With the recovery latch set it does so only at the lowest sensor.
-        at_home = k == 0 or (k > 0 and not self.param(P_HOME_CONTINUE)
-                             and not self.recovery_required)
-        if at_home:
-            if not self.homed:
-                self._home_at(self.stop_mm(k))
-            self.state = self._rest_state()
-            return R_OK
-        # Every refusal comes before any reference: a refused START_HOMING leaves the lift as it was.
+        # Every refusal comes before the position is touched: a refused START_HOMING changes nothing.
         if not self.motor_power:
             return R_NO_MOTOR_POWER
         if self.lower_limit():
             return R_LIMIT
-        if k > 0 and not self.homed and not self.recovery_required:
-            self._home_at(self.stop_mm(k))
-        span = self.stop_mm(2) - self.stop_mm(0) + 2 * self.param(P_STOP_TOL) / 1000.0
-        if self.homed and self.param(P_HOME_CONTINUE):
-            self._set_target(0)
-        else:
-            self._discard_target()
+        # The run: the old reference is given up now and the position stays invalid until the run
+        # sees the cut-off (see Homing above), wherever it starts.
+        self.homed = False
+        self.position_valid = False
+        self.recovery_required = True
+        self._discard_target()
+        span = self.stop_mm(2) + 2 * self.param(P_STOP_TOL) / 1000.0  # top stop down to the cut-off
         self.state = HOMING
         self._drive_start(-1, self._timeout_ms(span, self.param(P_HOMING_SPEED)), now)
         return R_OK
 
+    def _home_confirmed(self, now):
+        """The homing run saw the cut-off: reference at the bottom, then on to stop 0 if configured."""
+        self._drive_stop(now)
+        self._home_at(BOTTOM_MM)
+        if self.param(P_HOME_CONTINUE):
+            self._set_target(0)
+            self.state = MOVING
+            self._drive_start(1, self._timeout_ms(self.stop_mm(0) - BOTTOM_MM, self.param(P_MOVE_SPEED)),
+                              now)
+        else:
+            self.state = STOPPING
+
     def _home_at(self, pos_mm):
-        """A START_HOMING re-reference: the position is valid again and recovery is cleared."""
+        """The end of a completed homing run: the position is valid again and recovery is cleared."""
         self._set_reference(pos_mm)
         self.homed = True
         self.position_valid = True
@@ -613,8 +626,13 @@ class Ctl017Emulator(CanopenNode):
             self._apply_aux()
 
     # --- control step (mirrors lift_step) -------------------------------------------------
+    def at_cutoff(self):
+        """The column's internal end cut-off: driving into an end, the motor gets no current."""
+        return ((self.dir < 0 and self.true_mm <= BOTTOM_MM) or
+                (self.dir > 0 and self.true_mm >= TRAVEL_MM))
+
     def _current_ma(self):
-        driving = self.drive_on and self.motor_power
+        driving = self.drive_on and self.motor_power and not self.at_cutoff()
         return (MOVING_CURRENT_MA if driving else 0) + self.extra_current_ma
 
     def _plant(self, dt):
@@ -737,6 +755,11 @@ class Ctl017Emulator(CanopenNode):
         if now - self.move_deadline_ms >= 0:
             self._raise(F04)
             return
+        if self.state == HOMING and self.dir < 0 and self.current_ma < CUTOFF_CURRENT_MA:
+            # Current dropped while homing down: the cut-off, once the Hall edges have stopped too.
+            if now - self.last_pulse_ms >= self.param(P_STALL_MS):
+                self._home_confirmed(now)
+            return
         progress = self.hall_sign * (self.last_count - self.dir_ref_count) * self.dir
         if progress > 0:
             self.dir_ref_count = self.last_count
@@ -771,19 +794,13 @@ class Ctl017Emulator(CanopenNode):
                 continue
             edge = self.param(P_EDGE_UP if self.dir > 0 else P_EDGE_DOWN) / 1000.0
             expect = self.stop_mm(k) + edge
-            if not self.homed:
-                if self.state != HOMING or self.dir > 0:
-                    continue
-                self._home_at(expect)
-                self._set_target(0 if self.param(P_HOME_CONTINUE) else k)
-                continue
+            if self.state == HOMING or not self.homed:
+                continue  # a mark is not a home: the homing run references at the cut-off only
             if abs(self.position_mm() - expect) > self.param(P_XCHECK_TOL) / 1000.0:
                 self._raise(F02)
                 return
             if self.param(P_REREF):
                 self._set_reference(expect)
-            if self.state == HOMING and self.target_stop == 0xFF:
-                self._set_target(0 if self.param(P_HOME_CONTINUE) else k)
 
     def _handle_target(self, now):
         if self.target_stop == 0xFF or not self.position_valid:
