@@ -13,6 +13,13 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Maintenance: pinned Gazebo builds come from the Jazzy snapshot (23 Dec 2026, #267)
+
+- `station-alignment-tests`, `clearance-trials` and `description-tests` install the pinned Gazebo vendor
+  builds from the Jazzy snapshot of 16 Nov 2026. A ROS sync removed them from packages.ros.org and the
+  three workflows failed at install. The builds and the version check are unchanged
+  (gz-sim 8.15.0, sdformat 14.9.0).
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
