@@ -13,6 +13,14 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Added: EKF test on inputs at the firmware rate (20 Dec 2026, PB-NAV-06)
+
+- New `openamrobot_bringup/test/test_ekf_firmware_rate_inputs.py` (3 tests): the real `ekf_node` with
+  `ekf.yaml`, wheel odometry and IMU replayed at 50 Hz. The EKF publishes at 27 Hz or more, follows the
+  speed and the yaw rate, and reports a stop within 0.2 s. It runs on its own ROS domain, on the local
+  machine only.
+- `drivers-bringup-tests` installs `robot_localization` and runs it in its own step. Test only; no value changed.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the
