@@ -4,7 +4,8 @@ The EKF runs on inputs at the firmware rate (PB-NAV-06).
 
 Starts robot_localization's ekf_node with config/ekf.yaml and replays wheel odometry and the IMU
 at 50 Hz, the rate the Release 1 Teensy publishes (measured on the bench, 18 Dec 2026). No robot,
-no simulator.
+no simulator. Runs on its own ROS domain, on this machine only, so a robot on the same network
+never receives the replayed odometry.
 """
 import math
 import os
@@ -20,12 +21,11 @@ from sensor_msgs.msg import Imu
 from tf2_msgs.msg import TFMessage
 from tf2_ros import StaticTransformBroadcaster
 
-pytest.importorskip('robot_localization')
-
 EKF_YAML = os.path.join(os.path.dirname(__file__), '..', 'config', 'ekf.yaml')
 FIRMWARE_HZ = 50.0
 VX, WZ = 0.20, 0.30          # commissioning speed limit and a moderate turn
 DRIVE_S, TOTAL_S = 4.3, 6.5  # the stop falls between two messages
+TEST_DOMAIN_ID = '87'         # not the robot's domain (0)
 
 
 class Replay:
@@ -93,13 +93,18 @@ class Replay:
         try:
             os.killpg(self.ekf.pid, signal.SIGINT)
             self.ekf.wait(timeout=5.0)
-        except (subprocess.TimeoutExpired, ProcessLookupError):
+        except subprocess.TimeoutExpired:
             os.killpg(self.ekf.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # the ekf_node had already ended
         self.node.destroy_node()
 
 
 @pytest.fixture(scope='module')
 def firmware_rate_run():
+    # Before rclpy.init() and before the ekf_node starts: both read these.
+    os.environ['ROS_DOMAIN_ID'] = TEST_DOMAIN_ID
+    os.environ['ROS_AUTOMATIC_DISCOVERY_RANGE'] = 'LOCALHOST'
     rclpy.init()
     replay = Replay(FIRMWARE_HZ, FIRMWARE_HZ)
     try:
@@ -129,8 +134,10 @@ def test_the_ekf_follows_the_wheel_speed_and_the_yaw_rate(firmware_rate_run):
         'yaw rate is off by more than 0.03 rad/s'
 
 
-def test_the_ekf_sees_a_stop_within_its_sensor_timeout(firmware_rate_run):
+def test_the_ekf_reports_a_stop_within_200_ms(firmware_rate_run):
+    # The inputs go to zero and keep coming. Inputs that end are the sensor_timeout case,
+    # which this test does not cover.
     stopped = [o[0] - DRIVE_S for o in firmware_rate_run.out
                if o[0] > DRIVE_S and abs(o[1]) < 0.02 and abs(o[2]) < 0.03]
     assert stopped, 'the EKF never reported the stop'
-    assert stopped[0] <= 0.2, f'the stop showed {stopped[0]:.2f} s late; sensor_timeout is 0.2 s'
+    assert stopped[0] <= 0.2, f'the stop showed {stopped[0]:.2f} s late, the limit is 0.2 s'
