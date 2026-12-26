@@ -211,6 +211,17 @@ Expected with the current launch: `/cmd_vel` has a Nav2 publisher and a Gazebo
 bridge subscriber. If `velocity_smoother` or `collision_monitor` appears in the
 launch log, an old install space is being sourced.
 
+### A goal fails with "no valid path" although the way is free
+
+Recovery no longer clears the global costmap (#251). An obstacle the lidar saw stays on it until
+the lidar sees through that place again, within 2.5 m. If the obstacle was removed while the robot
+could not see it, the mark stays and plans through that place fail. Check that the way is free, then
+clear the global costmap by hand and send the goal again:
+
+```bash
+ros2 service call /global_costmap/clear_entirely_global_costmap nav2_msgs/srv/ClearEntireCostmap
+```
+
 ### Pre-built Map (`maps/my_map.yaml`)
 
 | Property | Value |
