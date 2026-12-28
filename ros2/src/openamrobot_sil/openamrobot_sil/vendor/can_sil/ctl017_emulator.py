@@ -720,7 +720,9 @@ class Ctl017Emulator(CanopenNode):
             self._raise(F01)
         if self._sensor_count() > 1 and not self.faults & (1 << (F09 - 1)):
             self._raise(F09)
-        if not self.hall_supply and (self.homed or self.position_valid):
+        # Hall supply lost: the count is no position. Also during a homing run, where the position is
+        # already not valid: the run stops with F05 on this tick and recovery stays set.
+        if not self.hall_supply and (self.homed or self.position_valid or self.state == HOMING):
             moving = self.drive_on or not self._standstill(now)
             self.homed = False
             self.position_valid = False

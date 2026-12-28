@@ -493,6 +493,32 @@ def test_stall_while_homing_is_f03_not_a_home(make_node, core):
     assert not core.status["flags"] & c.F_POSITION_VALID
 
 
+def test_hall_supply_lost_during_homing_stops_and_keeps_recovery(make_node, core):
+    node = make_node(start=c.SENSOR_POS_MM[1] + 20.0)
+    core.pump(0.2)
+    core.send_cmd(c.OP_START_HOMING)
+    assert core.until(lambda s: s["state"] == c.HOMING, 1.0)
+    assert core.until(lambda s: node.true_mm < c.SENSOR_POS_MM[1] + 15.0, 5.0)  # driving down
+    node.set_hall_supply(False)
+    dropped_at = node.true_mm
+    valid_seen = False
+    end = time.monotonic() + 1.0
+    while time.monotonic() < end:  # every status after the drop: never a valid position
+        core.pump(0.02)
+        if core.status["flags"] & c.F_POSITION_VALID or node.position_valid:
+            valid_seen = True
+    assert not valid_seen
+    assert core.status["state"] == c.FAULT
+    assert c.F05 in core.emcy
+    assert not node.drive_on
+    assert abs(node.true_mm - dropped_at) < 1.0  # stopped on the next tick, not driven to the bottom
+    assert core.status["flags"] & c.F_RECOVERY
+    assert core.status["pos"] == 0xFFFF
+    node.set_hall_supply(True)
+    _clear_after_f03(node, core)  # the same clear: UNHOMED, recovery set, a move refused
+    _home_then_move(node, core)
+
+
 def test_power_up_at_a_sensor_without_a_lost_position_is_still_valid(make_node, core):
     make_node(start=c.SENSOR_POS_MM[1])
     assert core.until(lambda s: s["state"] == c.IDLE, 1.0)

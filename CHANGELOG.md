@@ -15,7 +15,7 @@ This project follows a simple changelog structure:
 
 ### Simulation: CTL-017 emulator, F03 invalidates the position until homing (18 Dec 2026, openamr-upperbody-sw #177)
 
-- Re-vendored `ctl017_emulator.py` and `tests/test_ctl017.py` from openamr-platform-fw `9590478`
+- Re-vendored `ctl017_emulator.py` and `tests/test_ctl017.py` from openamr-platform-fw `59829ca`
   (openamr-platform-fw PR #101, the #177 fix on top of ad4b023, draft PR #53). After a stall or over-current (F03) the position is
   not valid and not homed: CLEAR_FAULT leaves the lift UNHOMED, a move is refused (R_RECOVERY), there
   is no automatic resume or rehome, and START_HOMING re-references it. Firmware-owner direction of
@@ -26,9 +26,9 @@ This project follows a simple changelog structure:
   a powered run down to the column's internal end cut-off, also from the lowest stop sensor; it is
   refused without motor power and changes nothing then. The position is not valid during the run,
   and homing completes only when the Hall edges stop and the motor current drops, so a STOP during
-  homing leaves the lift unhomed.
+  homing leaves the lift unhomed, and a Hall supply loss during homing stops the run with F05.
 - `SHA256SUMS`, `PROVENANCE.md`, `NOTICE.md`, `can_sil.PINNED_SHA` and the S11 source row follow the new
-  commit. `sil-tests`: vendored test count 36 -> 50 (the CTL-017 F03, recovery and homing tests).
+  commit. `sil-tests`: vendored test count 36 -> 51 (the CTL-017 F03, recovery and homing tests).
 
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
