@@ -23,6 +23,13 @@ This project follows a simple changelog structure:
 - New `test_global_costmap_keeps_seen_obstacles.py` (2 tests), added to `nav-status-tests`.
 - Not changed: the local costmap (same 3.0 / 2.5 pair), stage 1 of `navigate_to_station.xml`.
 
+### Maintenance: pinned Gazebo builds come from the Jazzy snapshot (23 Dec 2026, #267)
+
+- `station-alignment-tests`, `clearance-trials` and `description-tests` install the pinned Gazebo vendor
+  builds from the Jazzy snapshot of 16 Nov 2026. A ROS sync removed them from packages.ros.org and the
+  three workflows failed at install. The builds and the version check are unchanged
+  (gz-sim 8.15.0, sdformat 14.9.0).
+
 ### Fixed: a planner failure stops the base before recovery (18 Dec 2026, #251)
 
 - `navigate_to_pose.xml`, `navigate_through_poses.xml`: the planner no longer has its own wait and costmap
