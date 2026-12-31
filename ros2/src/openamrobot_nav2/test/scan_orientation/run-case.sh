@@ -26,7 +26,8 @@ export ROS_DOMAIN_ID=${SCAN165_DOMAIN_ID:-$((30 + RANDOM % 65))}
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 exec 9>>"/tmp/scan165-domain-$ROS_DOMAIN_ID.lock" || exit 20
 flock -n 9 || { echo "Domain $ROS_DOMAIN_ID locked"; exit 20; }
-TEST_NS="/scan165_$(tr -d - </proc/sys/kernel/random/uuid)"
+TEST_RUN_ID=$(tr -d - </proc/sys/kernel/random/uuid)
+TEST_NS="/scan165_$TEST_RUN_ID"
 timeout 8s python3 - <<'PYTHON' || exit 20
 import os
 from pathlib import Path
@@ -51,7 +52,7 @@ if node.get_node_names_and_namespaces() != [('scan165_probe', '/')]:
 node.destroy_node()
 rclpy.shutdown()
 PYTHON
-export GZ_PARTITION="openamr165-sim-$(basename "$TEST_ROOT")-$TEST_CASE" GZ_IP=127.0.0.1
+export GZ_PARTITION="openamr165-sim-$TEST_RUN_ID-$TEST_CASE" GZ_IP=127.0.0.1
 for tool in ros2 gz xacro setsid timeout ldd ps python3; do
     command -v "$tool" || exit 20
 done

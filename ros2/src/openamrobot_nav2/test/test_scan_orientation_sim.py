@@ -46,6 +46,14 @@ def test_scan_orientation_sim(tmp_path):
     assert run(tmp_path) == 0
 
 
+def test_scan_orientation_yaw_zero(tmp_path):
+    """Require the expected direction failure on the generated yaw-zero model."""
+    assert run(tmp_path, mutant=True) == 10
+    report = json.loads((tmp_path / 'result.json').read_text())
+    assert report['verdict'] == 'RED'
+    assert report['expected_yaw_zero_signature'] is True
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--yaw-zero', action='store_true')

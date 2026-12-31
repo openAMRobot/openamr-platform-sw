@@ -13,6 +13,11 @@ This project follows a simple changelog structure:
 
 ## Unreleased
 
+### Added: simulated LiDAR orientation regression (31 Dec 2026, #165)
+
+- Check raw and filtered scans and forward local costmap marks in headless Gazebo.
+  A yaw-zero model copy must fail the same direction checks.
+
 ### Maintenance: pinned Gazebo builds come from the Jazzy snapshot (23 Dec 2026, #267)
 
 - `station-alignment-tests`, `clearance-trials` and `description-tests` install the pinned Gazebo vendor

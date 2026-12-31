@@ -41,7 +41,14 @@ Set SCAN165_DOMAIN_ID to reserve a specific unused domain (30–99).
 An advisory lock excludes concurrent runs on that domain. A Linux UDP table check
 blocks occupied default DDS ports, followed by a two-second graph probe. Discovery can miss late
 participants, so keep the domain exclusive until cleanup. Lifecycle calls
-use a fresh service prefix per run. Normal pytest runs the simulator.
+use a fresh service prefix per run. The same UUID isolates Gazebo partitions
+even when concurrent pytest sessions use identical temporary directory names.
+Pytest runs both the original and yaw-zero models. The latter must return 10
+with the expected yaw-zero signature. To check partition naming without ROS:
+
+```bash
+python3 -m unittest discover -s ros2/src/openamrobot_nav2/test -p test_scan_partition.py
+```
 
 The box face is 1.00 m ahead of the start, 0.67 m from the sensor.
 Limit translation to 4 mm and heading drift to one degree to keep the
