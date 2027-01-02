@@ -3,13 +3,14 @@
 # Licensed under the MIT License (see LICENSE).
 
 """
-Wheel and caster friction must reach the converted SDF, not only the URDF.
+Wheel, caster and chassis friction must reach the converted SDF, not only the URDF.
 
 gazebo_control.xacro used to write the friction as a raw <surface> under
 <gazebo reference>. The URDF to SDF conversion does not apply that to the link's
 collisions, so every wheel contact ran at the default mu 1 and the four caster
 spheres, lumped into base_footprint by their fixed joints, dragged at mu 1.
-<mu1>, <mu2> and <fdir1> are applied to every collision of the link.
+<mu1>, <mu2> and <fdir1> are applied to every collision of the link. base_link's
+mu 0.2 had the same raw <surface> until issue #218 and ran at mu 1 as well.
 
 The SDF tests need `gz sdf` (Gazebo Harmonic). Without gz they skip, unless
 OPENAMR_REQUIRE_GZ=1 is set, as in the description-gazebo-tests CI job: then a
@@ -30,8 +31,10 @@ URDF = PKG / 'urdf' / 'robo_urdf.urdf.xacro'
 # The values gazebo_control.xacro already carried before this change.
 DRIVE = {'mu': 1.5, 'mu2': 0.5, 'fdir1': [1.0, 0.0, 0.0]}
 CASTER = {'mu': 0.0, 'mu2': 0.0}
+CHASSIS = {'mu': 0.2, 'mu2': 0.2}
 DRIVE_LINKS = ('left_wheel_link', 'right_wheel_link')
 CASTER_LINKS = ('fl_wheel_link', 'bl_wheel_link', 'fr_wheel_link', 'br_wheel_link')
+CHASSIS_LINK = 'base_link'
 
 
 @pytest.fixture(scope='module')
@@ -85,12 +88,21 @@ def _ode_value(ode, tag, link):
     return text
 
 
-def test_no_raw_surface_under_a_wheel_reference(urdf_xml):
-    """A <surface> directly under <gazebo reference> is dropped by the conversion."""
+def test_no_raw_surface_under_any_reference(urdf_xml):
+    """A <surface> directly under any <gazebo reference> is dropped by the conversion."""
     root = ET.fromstring(urdf_xml)
-    for g in root.findall('gazebo'):
-        if g.get('reference') in DRIVE_LINKS + CASTER_LINKS:
-            assert g.find('surface') is None, g.get('reference')
+    refs = [g.get('reference') for g in root.findall('gazebo') if g.get('reference')]
+    assert CHASSIS_LINK in refs and set(DRIVE_LINKS + CASTER_LINKS) <= set(refs), refs
+    raw = [g.get('reference') for g in root.findall('gazebo')
+           if g.get('reference') and g.find('surface') is not None]
+    assert not raw, raw
+
+
+def test_chassis_friction_tags_in_urdf(urdf_xml):
+    """base_link carries mu1 0.2 and mu2 0.2 (issue #218)."""
+    tags = _gazebo_tags(urdf_xml, CHASSIS_LINK)
+    assert float(tags['mu1']) == CHASSIS['mu']
+    assert float(tags['mu2']) == CHASSIS['mu2']
 
 
 @pytest.mark.parametrize('link', DRIVE_LINKS)
@@ -135,3 +147,10 @@ def test_caster_friction_reaches_sdf_collision(sdf_root, link):
     ode = _collision_ode(sdf_root, link)
     assert float(_ode_value(ode, 'mu', link)) == CASTER['mu']
     assert float(_ode_value(ode, 'mu2', link)) == CASTER['mu2']
+
+
+def test_chassis_friction_reaches_sdf_collision(sdf_root):
+    """The base_link collision, lumped into base_footprint, carries mu 0.2 (issue #218)."""
+    ode = _collision_ode(sdf_root, CHASSIS_LINK)
+    assert float(_ode_value(ode, 'mu', CHASSIS_LINK)) == CHASSIS['mu']
+    assert float(_ode_value(ode, 'mu2', CHASSIS_LINK)) == CHASSIS['mu2']
