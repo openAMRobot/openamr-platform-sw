@@ -78,16 +78,16 @@ def test_neither_file_contains_a_clear_entire_costmap_node():
 
 
 def test_every_clear_is_bounded_with_the_expected_reset_distance():
+    # No global clear in these trees since #251 (test_global_costmap_keeps_seen_obstacles.py).
     expected = {
-        'global_costmap/clear_around_global_costmap': '3.0',
         'local_costmap/clear_around_local_costmap': '1.5',
     }
     for filename in _FILES:
         tree = _tree(filename)
         clears = tree.getroot().findall('.//ClearCostmapAroundRobot')
-        assert len(clears) == 4, (
-            f'{filename} has {len(clears)} ClearCostmapAroundRobot nodes, expected 4 '
-            '(global/local context clear + global/local subtree clear)')
+        assert len(clears) == 2, (
+            f'{filename} has {len(clears)} ClearCostmapAroundRobot nodes, expected 2 '
+            '(local context clear + local subtree clear; no global clear since #251)')
         for clear in clears:
             service_name = clear.get('service_name')
             assert service_name in expected, (
@@ -98,15 +98,16 @@ def test_every_clear_is_bounded_with_the_expected_reset_distance():
                 f"{clear.get('reset_distance')!r}, expected {expected[service_name]!r}")
 
 
-def test_each_inline_clear_is_preceded_by_a_named_wait():
+def test_the_inline_clear_is_preceded_by_a_named_wait():
     # RecoveryTracker matches the bare node name "Wait" to count a recovery
     # attempt (same name the outer round-robin's genuine Wait(5.0) uses) -
-    # these inline waits must stay named so they are never mistaken for one.
+    # the inline wait must stay named so it is never mistaken for one.
+    # Only the controller has an inline clear since #251.
     for filename in _FILES:
         tree = _tree(filename)
         waits = {w.get('name') for w in tree.getroot().findall('.//Wait') if w.get('name')}
-        assert {'WaitBeforeClear-GlobalContext', 'WaitBeforeClear-LocalContext'} <= waits, (
-            f'{filename} is missing one of the named inline waits - an unnamed inline '
+        assert 'WaitBeforeClear-LocalContext' in waits, (
+            f'{filename} is missing the named inline wait - an unnamed inline '
             'Wait would be miscounted as a RecoveryTracker recovery action')
 
 

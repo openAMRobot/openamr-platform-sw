@@ -22,6 +22,42 @@ This project follows a simple changelog structure:
 - The file header now carries the S3 measurement of 17 Dec.
 - New `test_scan_body_filter_real_config.py` (3 tests), added to `nav-status-tests`.
 
+### Fixed: no path through an obstacle that is still there (18 Dec 2026, #251)
+
+- `navigate_to_pose.xml`, `navigate_through_poses.xml`: recovery no longer clears the global costmap. The
+  clear around the robot also removed obstacles in the lidar's masked sector, and the next plan went
+  through them (bench 15 Dec, C4). The local clear, Spin and Wait stay.
+- `nav2_params.yaml`, global costmap: `raytrace_max_range` 3.0 -> 2.5 m, equal to `obstacle_max_range`.
+  Cells between the two ranges were cleared by rays and never marked again.
+- New `test_global_costmap_keeps_seen_obstacles.py` (2 tests), added to `nav-status-tests`.
+- Not changed: the local costmap (same 3.0 / 2.5 pair), stage 1 of `navigate_to_station.xml`.
+
+### Maintenance: pinned Gazebo builds come from the Jazzy snapshot (23 Dec 2026, #267)
+
+- `station-alignment-tests`, `clearance-trials` and `description-tests` install the pinned Gazebo vendor
+  builds from the Jazzy snapshot of 16 Nov 2026. A ROS sync removed them from packages.ros.org and the
+  three workflows failed at install. The builds and the version check are unchanged
+  (gz-sim 8.15.0, sdformat 14.9.0).
+
+### Fixed: a planner failure stops the base before recovery (18 Dec 2026, #251)
+
+- `navigate_to_pose.xml`, `navigate_through_poses.xml`: the planner no longer has its own wait and costmap
+  clear. A planner failure now fails the pipeline at once, which halts `FollowPath`. Before, the base kept
+  driving for the 2 s wait on the path the planner had just rejected (bench 15 Dec, C4).
+- Recovery itself is unchanged: clears, Spin and Wait still run from the outer recovery, after the halt.
+  Each planner failure now uses one of the six recovery attempts, so a blocked goal fails sooner.
+- New `test_behavior_trees_planner_failure_halts_path.py` (3 tests), added to `nav-status-tests`.
+- Not in this change: paths through an obstacle after a costmap clear (same issue, next PR), and stage 1 of
+  `navigate_to_station.xml`.
+
+### Added: EKF test on inputs at the firmware rate (20 Dec 2026, PB-NAV-06)
+
+- New `openamrobot_bringup/test/test_ekf_firmware_rate_inputs.py` (3 tests): the real `ekf_node` with
+  `ekf.yaml`, wheel odometry and IMU replayed at 50 Hz. The EKF publishes at 27 Hz or more, follows the
+  speed and the yaw rate, and reports a stop within 0.2 s. It runs on its own ROS domain, on the local
+  machine only.
+- `drivers-bringup-tests` installs `robot_localization` and runs it in its own step. Test only; no value changed.
+
 ### Simulation: SIL effective track 0.411 m on main (13 Dec 2026, #240)
 
 - `openamrobot_sil/config/sil.yaml`: `wheel_separation` 0.400 -> 0.411 m, the effective track of the

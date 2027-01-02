@@ -134,6 +134,8 @@ jobs:
             ros2/src/openamrobot_nav2/test/test_gate_crash_full_chain_cmd_vel_bound.py \
             ros2/src/openamrobot_nav2/test/test_navigation_launch_no_waypoint_follower.py \
             ros2/src/openamrobot_nav2/test/test_behavior_trees_no_backup.py \
+            ros2/src/openamrobot_nav2/test/test_behavior_trees_planner_failure_halts_path.py \
+            ros2/src/openamrobot_nav2/test/test_global_costmap_keeps_seen_obstacles.py \
             ros2/src/openamrobot_nav2/test/test_nav2_params_no_reverse.py \
             ros2/src/openamrobot_nav2/test/test_global_inflation_clearance_band.py \
             ros2/src/openamrobot_nav2/test/test_strict_yaml_duplicate_keys.py \
